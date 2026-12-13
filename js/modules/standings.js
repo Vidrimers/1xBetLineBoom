@@ -205,7 +205,7 @@ function renderTable() {
 
     html += `<tr class="${zc}" data-team="${t.team}">
       <td class="standings-pos">${i + 1}</td>
-      <td class="standings-team">${teamIconImg(t.team, { size: 28 })} ${t.team}</td>
+      <td class="standings-team">${teamIconImg(t.team, { size: 22 })} ${t.team}</td>
       <td>${s.played}</td><td>${s.won}</td><td>${s.drawn}</td><td>${s.lost}</td>
       <td>${s.gf}:${s.ga}</td>
       <td>${s.gd > 0 ? '+' : ''}${s.gd}</td>
