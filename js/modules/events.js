@@ -313,9 +313,6 @@ export async function selectEvent(eventId, eventName) {
           <button id="editRoundsBtn" onclick="openRoundsOrderModal(); closeAdminButtons();" style="padding: 5px; font-size: .9em; background: transparent; border: 1px solid #3a7bd5; border-radius: 3px; cursor: pointer; color: #b0b8c8;" title="Изменить порядок туров" aria-label="Изменить порядок туров">
             <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg>
           </button>
-          <button id="standingsUrlBtn" onclick="openStandingsUrlModal(); closeAdminButtons();" style="padding: 5px; font-size: .9em; background: transparent; border: 1px solid #3a7bd5; border-radius: 3px; cursor: pointer; color: #b0b8c8;" title="Ссылка на турнирную таблицу" aria-label="Ссылка на турнирную таблицу">
-            <svg class="icon" aria-hidden="true"><use href="#icon-stats"></use></svg>
-          </button>
         `;
       }
 
