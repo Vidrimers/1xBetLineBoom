@@ -73,6 +73,11 @@ header h1 {
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
 }
 
+/* Клик по заголовку-таблице только по самому тексту, а не по всей ширине */
+#standingsHeaderLink h1 {
+  display: inline-block;
+}
+
 .user-section {
   background: rgba(30, 34, 44, 0.85);
   padding: 10px;
