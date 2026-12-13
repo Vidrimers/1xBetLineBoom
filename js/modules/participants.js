@@ -1,6 +1,7 @@
 import { currentUser } from './state.js';
 import * as state from './state.js';
 import { setTournamentParticipantsInterval } from './state.js';
+import { teamIconImg, fillTeamIcons } from './teamIcon.js';
 
 // ===== УЧАСТНИКИ =====
 
@@ -911,7 +912,7 @@ export function displayTournamentParticipantBets(bets) {
         : "#ff9800"
     };">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-        <strong style="color: #7ab0e0; ${isCancelled ? 'text-decoration: line-through; filter: grayscale(100%); opacity: 0.7;' : ''}">${team1} vs ${team2}</strong>
+        <strong style="color: #7ab0e0; ${isCancelled ? 'text-decoration: line-through; filter: grayscale(100%); opacity: 0.7;' : ''}">${teamIconImg(team1, { size: 20 })} ${team1} vs ${teamIconImg(team2, { size: 20 })} ${team2}</strong>
         ${shouldHideBet ? 
           `<span style="background: #9e9e9e; color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.85em;">
             <svg class="icon" aria-hidden="true"><use href="#icon-hidden"></use></svg> Скрыто
@@ -1047,6 +1048,7 @@ export function displayTournamentParticipantBets(bets) {
   });
 
   betsList.innerHTML = htmlContent;
+  fillTeamIcons(betsList);
 }
 
 // Фильтр ставок по туру
