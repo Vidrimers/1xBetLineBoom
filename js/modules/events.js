@@ -1,5 +1,6 @@
 import * as state from './state.js';
 import { setEvents, setCurrentEventId, setMobileActiveEventId, setEventItemClickHandlersInit } from './state.js';
+import { refreshStandingsIfOpen } from './standings.js';
 
 // ===== СПИСОК СОБЫТИЙ (ТУРНИРОВ) =====
 
@@ -245,6 +246,7 @@ export async function selectEvent(eventId, eventName) {
 
   setCurrentEventId(eventId);
   displayEvents(); // Обновляем выделение
+  refreshStandingsIfOpen(); // Если модалка таблицы открыта — переключаем и её
 
   // Очищаем кнопки сетки сразу при переключении турнира
   const matchesBracketButtons = document.getElementById('matchesBracketButtons');

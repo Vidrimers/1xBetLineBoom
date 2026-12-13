@@ -104,6 +104,13 @@ export function closeStandingsModal() {
   }
 }
 
+// Вызывается при переключении турнира — обновляем открытую модалку
+export function refreshStandingsIfOpen() {
+  if (modalEl && modalEl.classList.contains('visible')) {
+    openStandingsModal();
+  }
+}
+
 function hideTooltip() {
   const tip = document.getElementById('standingsTooltip');
   if (tip) tip.classList.remove('visible');
