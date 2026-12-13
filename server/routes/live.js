@@ -438,10 +438,29 @@ router.get("/api/standings", async (req, res) => {
     const data = await response.json();
     const games = data.data || [];
 
+    const reverseMapping = getAllTeamsReverseMapping();
+    const ru = (name) => translateTeamWithMapping(name, reverseMapping);
+    const fmtDate = (iso) => {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso).split('T')[0] || '';
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      return `${dd}.${mm}.${d.getFullYear()}`;
+    };
+
+    const emptySplit = () => ({ played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, points: 0 });
+
     // Считаем таблицу из завершённых матчей
     const table = {};
     const ensure = (name) => {
-      if (!table[name]) table[name] = { team: name, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, points: 0 };
+      if (!table[name]) table[name] = {
+        team: name,
+        played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, points: 0,
+        home: emptySplit(),
+        away: emptySplit(),
+        games: []
+      };
       return table[name];
     };
 
@@ -451,22 +470,64 @@ router.get("/api/standings", async (req, res) => {
       const away = g.awayTeam?.name;
       if (!home || !away) continue;
 
-      const hs = g.homeResult ?? 0;
-      const as = g.awayResult ?? 0;
+      const useFT = [9, 10].includes(g.status) && g.homeFTResult != null && g.awayFTResult != null;
+      const hs = useFT ? g.homeFTResult : (g.homeResult ?? 0);
+      const as = useFT ? g.awayFTResult : (g.awayResult ?? 0);
 
       const ht = ensure(home);
       const at = ensure(away);
-      ht.played++; at.played++;
-      ht.gf += hs; ht.ga += as;
-      at.gf += as; at.ga += hs;
 
-      if (hs > as) { ht.won++; ht.points += 3; at.lost++; }
-      else if (hs < as) { at.won++; at.points += 3; ht.lost++; }
-      else { ht.drawn++; at.drawn++; ht.points++; at.points++; }
+      const apply = (team, split, gf, ga, pts, result) => {
+        team.played++; team.gf += gf; team.ga += ga; team.points += pts;
+        if (result === 'W') team.won++;
+        else if (result === 'L') team.lost++;
+        else team.drawn++;
+        split.played++; split.gf += gf; split.ga += ga; split.points += pts;
+        if (result === 'W') split.won++;
+        else if (result === 'L') split.lost++;
+        else split.drawn++;
+      };
+
+      let rh, ra;
+      if (hs > as) { rh = 'W'; ra = 'L'; apply(ht, ht.home, hs, as, 3, 'W'); apply(at, at.away, as, hs, 0, 'L'); }
+      else if (hs < as) { rh = 'L'; ra = 'W'; apply(ht, ht.home, hs, as, 0, 'L'); apply(at, at.away, as, hs, 3, 'W'); }
+      else { rh = 'D'; ra = 'D'; apply(ht, ht.home, hs, as, 1, 'D'); apply(at, at.away, as, hs, 1, 'D'); }
+
+      const isoDate = g.date ? String(g.date).split('T')[0] : '';
+      const gameInfo = {
+        isoDate,
+        date: fmtDate(g.date),
+        score: `${hs}-${as}`,
+        homeTeam: home,
+        awayTeam: away
+      };
+      ht.games.push({ ...gameInfo, result: rh, opponent: away });
+      at.games.push({ ...gameInfo, result: ra, opponent: home });
     }
 
     const standings = Object.values(table)
-      .map(t => ({ ...t, gd: t.gf - t.ga }))
+      .map(t => {
+        t.gd = t.gf - t.ga;
+        t.home.gd = t.home.gf - t.home.ga;
+        t.away.gd = t.away.gf - t.away.ga;
+        t.games.sort((a, b) => (a.isoDate < b.isoDate ? -1 : a.isoDate > b.isoDate ? 1 : 0));
+        const form = t.games.slice(-5).map(g => ({
+          result: g.result,
+          score: g.score,
+          date: g.date,
+          homeTeam: ru(g.homeTeam),
+          awayTeam: ru(g.awayTeam),
+          opponent: ru(g.opponent)
+        }));
+        return {
+          team: ru(t.team),
+          played: t.played, won: t.won, drawn: t.drawn, lost: t.lost,
+          gf: t.gf, ga: t.ga, gd: t.gd, points: t.points,
+          home: t.home,
+          away: t.away,
+          form
+        };
+      })
       .sort((a, b) => b.points - a.points || b.gd - a.gd || b.gf - a.gf || a.team.localeCompare(b.team));
 
     res.json({ competition, year, standings });

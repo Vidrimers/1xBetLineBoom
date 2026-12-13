@@ -1,15 +1,14 @@
 import * as state from './state.js';
 
-// ===== МОДАЛКА ТУРНИРНОЙ ТАБЛИЦЫ =====
+// ===== Модалка турнирной таблицы =====
 
 const POS_KEY = 'standingsModalPos';
-const SIZE_KEY = 'standingsModalSize';
 
 let modalEl = null;
 let isDragging = false;
-let isResizing = false;
 let dragOffsetX = 0, dragOffsetY = 0;
-let startX = 0, startY = 0, startW = 0, startH = 0;
+let currentTab = 'total';
+let standingsData = null;
 
 function getCompetitionCode() {
   const event = state.events.find(e => e.id === state.currentEventId);
@@ -26,7 +25,7 @@ function getCompetitionCode() {
     'img/cups/rpl.png': 'RPL',
     'img/cups/world-cup.png': 'WC',
     'img/cups/uefa-euro.png': 'EC',
-    '🇳🇱': 'DED'
+    '🇮🇱': 'DED'
   };
   return map[event.icon] || null;
 }
@@ -39,7 +38,6 @@ function getSeason() {
   return m ? parseInt(m[1]) : new Date().getFullYear();
 }
 
-// Создать модалку если нет
 function ensureModal() {
   if (modalEl) return;
   modalEl = document.createElement('div');
@@ -52,14 +50,12 @@ function ensureModal() {
       <button class="standings-modal-close" id="standingsModalClose">×</button>
     </div>
     <div class="standings-modal-body" id="standingsModalBody"></div>
-    <div class="standings-modal-resize" id="standingsResizeHandle"></div>
+    <div class="standings-tooltip" id="standingsTooltip"></div>
   `;
   document.body.appendChild(modalEl);
 
-  // Закрыть
   document.getElementById('standingsModalClose').addEventListener('click', closeStandingsModal);
 
-  // Drag по шапке
   const handle = document.getElementById('standingsDragHandle');
   handle.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.standings-modal-close')) return;
@@ -87,69 +83,158 @@ function ensureModal() {
     handle.releasePointerCapture(e.pointerId);
     savePos();
   });
-
-  // Resize по правому нижнему углу
-  const rHandle = document.getElementById('standingsResizeHandle');
-  rHandle.addEventListener('pointerdown', (e) => {
-    isResizing = true;
-    const rect = modalEl.getBoundingClientRect();
-    startX = e.clientX; startY = e.clientY;
-    startW = rect.width; startH = rect.height;
-    rHandle.setPointerCapture(e.pointerId);
-    e.preventDefault();
-    e.stopPropagation();
-  });
-  rHandle.addEventListener('pointermove', (e) => {
-    if (!isResizing) return;
-    const w = Math.max(320, startW + (e.clientX - startX));
-    const h = Math.max(250, startH + (e.clientY - startY));
-    modalEl.style.width = w + 'px';
-    modalEl.style.height = h + 'px';
-  });
-  rHandle.addEventListener('pointerup', (e) => {
-    if (!isResizing) return;
-    isResizing = false;
-    rHandle.releasePointerCapture(e.pointerId);
-    saveSize();
-  });
 }
 
 function savePos() {
   localStorage.setItem(POS_KEY, JSON.stringify({ left: modalEl.style.left, top: modalEl.style.top }));
 }
-function saveSize() {
-  localStorage.setItem(SIZE_KEY, JSON.stringify({ width: modalEl.style.width, height: modalEl.style.height }));
-}
-function restorePosSize() {
+
+function restorePos() {
   try {
     const pos = JSON.parse(localStorage.getItem(POS_KEY) || '{}');
-    const size = JSON.parse(localStorage.getItem(SIZE_KEY) || '{}');
     if (pos.left) modalEl.style.left = pos.left;
     if (pos.top) modalEl.style.top = pos.top;
-    if (size.width) modalEl.style.width = size.width;
-    if (size.height) modalEl.style.height = size.height;
   } catch {}
 }
 
-// Закрыть модалку
 export function closeStandingsModal() {
-  if (modalEl) modalEl.classList.remove('visible');
+  if (modalEl) {
+    modalEl.classList.remove('visible');
+    hideTooltip();
+  }
 }
 
-// Открыть модалку
+function hideTooltip() {
+  const tip = document.getElementById('standingsTooltip');
+  if (tip) tip.classList.remove('visible');
+}
+
+function showTooltip(el) {
+  const tip = document.getElementById('standingsTooltip');
+  if (!tip) return;
+  tip.textContent = el.dataset.tooltip || '';
+  tip.classList.add('visible');
+  const r = el.getBoundingClientRect();
+  const tw = tip.offsetWidth;
+  const th = tip.offsetHeight;
+  let x = r.left + r.width / 2 - tw / 2;
+  let y = r.top - th - 8;
+  if (y < 8) y = r.bottom + 8;
+  x = Math.max(8, Math.min(x, window.innerWidth - tw - 8));
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+
+function highlightRows(teamName, opponentName) {
+  const rows = modalEl.querySelectorAll('.standings-table tbody tr');
+  rows.forEach(row => {
+    const t = row.dataset.team;
+    if (t === teamName || (opponentName && t === opponentName)) {
+      row.classList.add('row-linked');
+    }
+  });
+}
+
+function clearHighlights() {
+  modalEl.querySelectorAll('.standings-table tbody tr').forEach(row => row.classList.remove('row-linked'));
+}
+
+function zoneClass(index, total) {
+  if (total < 12) return '';
+  if (index < 4) return 'zone-cl';
+  if (index === 4) return 'zone-el';
+  if (index >= total - 3) return 'zone-rel';
+  return '';
+}
+
+const RESULT_LETTER = { W: 'В', D: 'Н', L: 'П' };
+const RESULT_CLASS = { W: 'form-w', D: 'form-d', L: 'form-l' };
+
+function renderTable() {
+  const body = document.getElementById('standingsModalBody');
+  if (!standingsData || !standingsData.standings || standingsData.standings.length === 0) {
+    body.innerHTML = '<div class="standings-loading">Нет данных</div>';
+    return;
+  }
+
+  const tab = currentTab;
+  const rows = standingsData.standings.map(t => ({
+    ...t,
+    stat: tab === 'home' ? t.home : tab === 'away' ? t.away : t
+  }));
+
+  rows.sort((a, b) =>
+    b.stat.points - a.stat.points ||
+    b.stat.gd - a.stat.gd ||
+    b.stat.gf - a.stat.gf ||
+    a.team.localeCompare(b.team)
+  );
+
+  const total = rows.length;
+  let html = `
+    <div class="standings-tabs">
+      <button class="standings-tab${tab === 'total' ? ' active' : ''}" data-tab="total">ИТОГО</button>
+      <button class="standings-tab${tab === 'home' ? ' active' : ''}" data-tab="home">ДОМА</button>
+      <button class="standings-tab${tab === 'away' ? ' active' : ''}" data-tab="away">В ГОСТЯХ</button>
+    </div>
+    <table class="standings-table">
+      <thead><tr>
+        <th>#</th><th>Команда</th><th>И</th><th>В</th><th>Н</th><th>П</th><th>Голы</th><th>±</th><th>О</th><th>Форма</th>
+      </tr></thead>
+      <tbody>
+  `;
+
+  rows.forEach((t, i) => {
+    const s = t.stat;
+    const zc = zoneClass(i, total);
+    const formHtml = (t.form || []).map(f => {
+      const tip = `${f.score} (${f.homeTeam} - ${f.awayTeam}) ${f.date}`;
+      return `<span class="form-cell ${RESULT_CLASS[f.result] || ''}" data-tooltip="${tip}" data-team="${t.team}" data-opponent="${f.opponent}">${RESULT_LETTER[f.result] || '?'}</span>`;
+    }).join('');
+
+    html += `<tr class="${zc}" data-team="${t.team}">
+      <td class="standings-pos">${i + 1}</td>
+      <td class="standings-team">${t.team}</td>
+      <td>${s.played}</td><td>${s.won}</td><td>${s.drawn}</td><td>${s.lost}</td>
+      <td>${s.gf}:${s.ga}</td>
+      <td>${s.gd > 0 ? '+' : ''}${s.gd}</td>
+      <td class="standings-pts">${s.points}</td>
+      <td class="standings-form">${formHtml}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  body.innerHTML = html;
+
+  body.querySelectorAll('.standings-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentTab = btn.dataset.tab;
+      renderTable();
+    });
+  });
+
+  body.querySelectorAll('.form-cell').forEach(cell => {
+    cell.addEventListener('mouseenter', () => {
+      showTooltip(cell);
+      highlightRows(cell.dataset.team, cell.dataset.opponent);
+    });
+    cell.addEventListener('mouseleave', () => {
+      hideTooltip();
+      clearHighlights();
+    });
+  });
+}
+
 export async function openStandingsModal() {
   const event = state.events.find(e => e.id === state.currentEventId);
   if (!event) return;
 
   ensureModal();
-  restorePosSize();
+  restorePos();
 
-  // Если не задана позиция — по центру
   if (!modalEl.style.left) {
-    modalEl.style.left = Math.max(20, (window.innerWidth - 600) / 2) + 'px';
-    modalEl.style.top = Math.max(20, (window.innerHeight - 500) / 2) + 'px';
-    modalEl.style.width = '600px';
-    modalEl.style.height = '500px';
+    modalEl.style.left = Math.max(20, (window.innerWidth - 720) / 2) + 'px';
+    modalEl.style.top = Math.max(20, (window.innerHeight - 560) / 2) + 'px';
   }
 
   document.getElementById('standingsModalTitle').textContent = `Таблица: ${event.name}`;
@@ -181,22 +266,9 @@ export async function openStandingsModal() {
       return;
     }
 
-    let html = `<table class="standings-table">
-      <thead><tr>
-        <th>#</th><th>Команда</th><th>И</th><th>В</th><th>Н</th><th>П</th><th>Мячи</th><th>±</th><th>О</th>
-      </tr></thead><tbody>`;
-    data.standings.forEach((t, i) => {
-      html += `<tr>
-        <td>${i + 1}</td>
-        <td class="standings-team">${t.team}</td>
-        <td>${t.played}</td><td>${t.won}</td><td>${t.drawn}</td><td>${t.lost}</td>
-        <td>${t.gf}:${t.ga}</td>
-        <td>${t.gd > 0 ? '+' : ''}${t.gd}</td>
-        <td class="standings-pts">${t.points}</td>
-      </tr>`;
-    });
-    html += '</tbody></table>';
-    body.innerHTML = html;
+    standingsData = data;
+    currentTab = 'total';
+    renderTable();
   } catch (err) {
     body.innerHTML = `<div class="standings-loading">Ошибка: ${err.message}</div>`;
   }
@@ -228,7 +300,7 @@ export function initStandingsTrigger() {
   window.openStandingsUrlModal = openStandingsUrlModal;
 }
 
-// ===== МОДАЛКА РЕДАКТИРОВАНИЯ URL (админка) =====
+// ===== Модалка редактирования URL (админка) =====
 
 export function openStandingsUrlModal() {
   const event = state.events.find(e => e.id === state.currentEventId);
@@ -268,7 +340,6 @@ export function openStandingsUrlModal() {
   document.getElementById('standingsUrlInput').value = event.standings_url || '';
   modal.style.display = 'flex';
 
-  // Сохранение
   const saveBtn = document.getElementById('standingsUrlSaveBtn');
   saveBtn.onclick = async () => {
     const url = document.getElementById('standingsUrlInput').value.trim();
