@@ -4674,6 +4674,15 @@ router.get("/api/admin/panel-config", (req, res) => {
         db.prepare(`UPDATE admin_panel_config SET config_data = ? WHERE rowid = (SELECT MAX(rowid) FROM admin_panel_config)`).run(JSON.stringify(configData));
       }
 
+      // Кнопка "Иконки команд"
+      const hasTeamIconsAnywhere = configData.categories.some(
+        c => c.buttons && c.buttons.some(b => b.id === 'team-icons')
+      );
+      if (!hasTeamIconsAnywhere && utilitiesCategory && utilitiesCategory.buttons) {
+        utilitiesCategory.buttons.push({ id: 'team-icons', text: '🖼️ Иконки команд', action: 'openTeamIconsModal()', type: 'modal' });
+        db.prepare(`UPDATE admin_panel_config SET config_data = ? WHERE rowid = (SELECT MAX(rowid) FROM admin_panel_config)`).run(JSON.stringify(configData));
+      }
+
       // Удаляем устаревшую кнопку "Напоминания группы" (видимость карточки теперь автоматическая)
       let removedObsolete = false;
       for (const category of configData.categories) {
@@ -4830,7 +4839,8 @@ router.post("/api/admin/panel-config/reset", (req, res) => {
             { id: 'weight-categories', text: '⚖️ Веса турниров', action: 'openWeightCategoriesModal()', type: 'modal' },
             { id: 'timezone-offset', text: '🕐 Смещение часового пояса', action: 'openTimezoneOffsetModal()', type: 'modal' },
             { id: 'tournament-breakdown', text: '📊 Статистика турниров', action: 'openTournamentBreakdownModal()', type: 'modal' },
-            { id: 'standings-url', text: '📊 Ссылки на таблицы', action: 'openStandingsUrlModal()', type: 'modal' }
+            { id: 'standings-url', text: '📊 Ссылки на таблицы', action: 'openStandingsUrlModal()', type: 'modal' },
+            { id: 'team-icons', text: '🖼️ Иконки команд', action: 'openTeamIconsModal()', type: 'modal' }
           ]
         }
       ]

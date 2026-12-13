@@ -83,6 +83,7 @@ import terminalRouter from "./routes/terminal.js";
 import autocountingRouter from "./routes/autocounting.js";
 import aiChatRouter from "./routes/aiChat.js";
 import matchDatesCheckRouter from "./routes/matchDatesCheck.js";
+import teamIconsRouter from "./routes/teamIcons.js";
 
 // ===== EXPRESS APP =====
 const app = express();
@@ -170,6 +171,7 @@ app.use(terminalRouter);
 app.use(autocountingRouter);
 app.use(aiChatRouter);
 app.use(matchDatesCheckRouter);
+app.use(teamIconsRouter);
 
 // ===== СТРАНИЦА ОЧЕРЕДИ УВЕДОМЛЕНИЙ =====
 app.get("/admin/notifications", (req, res) => {

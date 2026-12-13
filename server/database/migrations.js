@@ -526,4 +526,20 @@ export function runMigrations() {
   } catch (e) {
     // Колонка уже существует, игнорируем
   }
+
+  // Миграция: таблица иконок команд (одна иконка на команду, общий для всех турниров)
+  try {
+    db.prepare(`
+      CREATE TABLE IF NOT EXISTS team_icons (
+        team_key TEXT PRIMARY KEY,
+        team_name_ru TEXT,
+        icon_file TEXT,
+        source TEXT DEFAULT 'manual',
+        updated_at TEXT DEFAULT (datetime('now'))
+      )
+    `).run();
+    console.log("✅ Таблица team_icons готова");
+  } catch (e) {
+    console.warn("⚠ Не удалось создать team_icons:", e.message);
+  }
 }

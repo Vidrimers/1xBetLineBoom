@@ -2,7 +2,7 @@
 import fs from "fs";
 import path from "path";
 import multer from "multer";
-import { AWARD_IMAGE_UPLOAD_DIR } from "../config.js";
+import { AWARD_IMAGE_UPLOAD_DIR, ROOT_DIR } from "../config.js";
 
 // Создаём папку для наград если не существует
 if (!fs.existsSync(AWARD_IMAGE_UPLOAD_DIR)) {
@@ -37,3 +37,38 @@ const awardImageUpload = multer({
 });
 
 export { awardImageUpload };
+
+// ===== Иконки команд =====
+const TEAM_ICON_DIR = path.join(ROOT_DIR, "img", "teams");
+
+if (!fs.existsSync(TEAM_ICON_DIR)) {
+  fs.mkdirSync(TEAM_ICON_DIR, { recursive: true });
+}
+
+// Имя файла = ключ команды (латиница/цифры/подчёркивание), расширение png|svg
+const teamIconStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, TEAM_ICON_DIR);
+  },
+  filename: (req, file, cb) => {
+    const key = String(req.params.teamKey || "team")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `${key}${ext}`);
+  },
+});
+
+const teamIconUpload = multer({
+  storage: teamIconStorage,
+  limits: { fileSize: 2 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ok = ["image/png", "image/svg+xml", "image/x-icon"].includes(file.mimetype) ||
+      /\.(png|svg)$/i.test(file.originalname || "");
+    if (ok) cb(null, true);
+    else cb(new Error("Только PNG и SVG"));
+  },
+});
+
+export { teamIconUpload, TEAM_ICON_DIR };
