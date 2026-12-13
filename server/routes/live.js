@@ -469,6 +469,9 @@ router.get("/api/standings", async (req, res) => {
       const home = g.homeTeam?.name;
       const away = g.awayTeam?.name;
       if (!home || !away) continue;
+      // В таблицу берём только лиговой этап — квалификация и плей-офф не считаются
+      const roundName = g.roundName || g.round || g.stage || '';
+      if (roundName && !/league stage|group stage|regular season/i.test(roundName)) continue;
 
       const useFT = [9, 10].includes(g.status) && g.homeFTResult != null && g.awayFTResult != null;
       const hs = useFT ? g.homeFTResult : (g.homeResult ?? 0);

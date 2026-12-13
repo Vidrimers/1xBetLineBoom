@@ -194,10 +194,13 @@ function renderTable() {
   rows.forEach((t, i) => {
     const s = t.stat;
     const zc = zoneClass(i, total);
-    const formHtml = (t.form || []).map(f => {
+    // Эталон: [серый квадратик следующего матча] + [новейший → старейший]
+    const formSquares = [...(t.form || [])].reverse().map(f => {
       const tip = `${f.score} (${f.homeTeam} - ${f.awayTeam}) ${f.date}`;
       return `<span class="form-cell ${RESULT_CLASS[f.result] || ''}" data-tooltip="${tip}" data-team="${t.team}" data-opponent="${f.opponent}">${RESULT_LETTER[f.result] || '?'}</span>`;
-    }).join('') + (t.next ? `<span class="form-cell form-next" data-tooltip="Следующий: (${t.next.homeTeam} - ${t.next.awayTeam}) ${t.next.date}" data-team="${t.team}" data-opponent="${t.next.opponent}">·</span>` : '');
+    }).join('');
+    const nextSquare = t.next ? `<span class="form-cell form-next" data-tooltip="Следующий: (${t.next.homeTeam} - ${t.next.awayTeam}) ${t.next.date}" data-team="${t.team}" data-opponent="${t.next.opponent}">?</span>` : '';
+    const formHtml = nextSquare + formSquares;
 
     html += `<tr class="${zc}" data-team="${t.team}">
       <td class="standings-pos">${i + 1}</td>
