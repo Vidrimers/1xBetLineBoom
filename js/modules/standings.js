@@ -307,7 +307,8 @@ export function initStandingsTrigger() {
 // ===== Модалка редактирования URL (админка) =====
 
 export function openStandingsUrlModal() {
-  const active = state.events.filter(e => e.status !== 'completed' && e.status !== 'archived');
+  // Незавершённые турниры: активные + предстоящие (как группировка в списке слева)
+  const active = state.events.filter(e => !e.locked_reason && e.status !== 'completed');
   if (active.length === 0) {
     alert('Нет активных турниров');
     return;
