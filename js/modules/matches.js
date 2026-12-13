@@ -5,6 +5,7 @@ import { canManageMatches, canEditMatches, canDeleteMatches, canManageResults } 
 import { loadAndDisplayBetStats } from './betStats.js';
 import { showCustomAlert } from './ui.js';
 import { initBetPopup, closeBetPopup, clearBetPopupCache } from './betPopup.js';
+import { teamIconImg, fillTeamIcons } from './teamIcon.js';
 
 // Форматирование даты/времени матча
 function formatMatchTime(dateStr) {
@@ -944,9 +945,11 @@ export async function displayMatches() {
             }
             <div class="match-teams">
                 <div class="match-vs">
+                    ${teamIconImg(match.team1_name, { size: 30 })}
                     <div class="team team-left">${match.team1_name}</div>
                     <div class="vs-text">VS</div>
                     <div class="team team-right">${match.team2_name}</div>
+                    ${teamIconImg(match.team2_name, { size: 30 })}
                 </div>
                 ${
                   match.round || match.score_prediction_enabled || match.yellow_cards_prediction_enabled || match.red_cards_prediction_enabled
@@ -1177,6 +1180,7 @@ export async function displayMatches() {
   closeBetPopup();
   clearBetPopupCache();
   matchesContainer.innerHTML = htmlContent;
+  fillTeamIcons(matchesContainer);
 
   // Добавляем обработчики для disabled кнопок
   const disabledButtons = matchesContainer.querySelectorAll("button[disabled]");
