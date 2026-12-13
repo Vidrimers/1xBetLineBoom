@@ -114,11 +114,14 @@ router.post('/api/admin/team-icons/:teamKey', (req, res) => {
       const existing = db.prepare('SELECT team_name_ru FROM team_icons WHERE team_key = ?').get(teamKey);
       const nameRu = existing?.team_name_ru || req.body.team_name_ru || teamKey;
 
-      // Удаляем старый файл с другим расширением, если был
-      const prev = db.prepare('SELECT icon_file FROM team_icons WHERE team_key = ?').get(teamKey);
-      if (prev?.icon_file && prev.icon_file !== iconFile) {
-        const oldPath = path.join(TEAM_ICON_DIR, prev.icon_file);
-        if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+      // Удаляем все прежние файлы команды (png/svg) кроме только что загруженного
+      const base = safeFilename(teamKey);
+      for (const f of fs.readdirSync(TEAM_ICON_DIR)) {
+        if (f === iconFile || f === '_stub.svg') continue;
+        const noExt = f.replace(/\.(png|svg)$/i, '');
+        if (noExt === base) {
+          try { fs.unlinkSync(path.join(TEAM_ICON_DIR, f)); } catch {}
+        }
       }
 
       db.prepare(`
@@ -146,9 +149,13 @@ router.delete('/api/admin/team-icons/:teamKey', (req, res) => {
     const teamKey = req.params.teamKey;
     const row = db.prepare('SELECT icon_file, team_name_ru FROM team_icons WHERE team_key = ?').get(teamKey);
 
-    if (row?.icon_file) {
-      const filePath = path.join(TEAM_ICON_DIR, row.icon_file);
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    // Удаляем все файлы команды на диске
+    const base = safeFilename(teamKey);
+    for (const f of fs.readdirSync(TEAM_ICON_DIR)) {
+      if (f === '_stub.svg') continue;
+      if (f.replace(/\.(png|svg)$/i, '') === base) {
+        try { fs.unlinkSync(path.join(TEAM_ICON_DIR, f)); } catch {}
+      }
     }
 
     db.prepare(`

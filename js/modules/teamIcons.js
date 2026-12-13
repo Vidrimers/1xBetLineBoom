@@ -26,7 +26,8 @@ function renderRows(items) {
   tbody.innerHTML = filtered.map((it) => `
     <tr data-team-key="${esc(it.team_key)}">
       <td style="text-align:center">
-        <img src="${esc(it.icon)}?t=${Date.now()}" alt="" class="team-icon-preview" loading="lazy">
+        <img src="${esc(it.icon)}?t=${Date.now()}" alt="" class="team-icon-preview" loading="lazy"
+          title="Клик — посмотреть крупно" data-lightbox-src="${esc(it.icon)}" data-lightbox-name="${esc(it.team_name_ru)}">
       </td>
       <td style="text-align:left">${esc(it.team_name_ru)}</td>
       <td style="text-align:left;color:#8a94a6">${esc(it.team_key)}</td>
@@ -64,24 +65,96 @@ function pickAndUpload(teamKey) {
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = '.png,.svg,image/png,image/svg+xml';
-  input.onchange = async () => {
+  input.onchange = () => {
     const file = input.files && input.files[0];
     if (!file) return;
-    const fd = new FormData();
-    fd.append('icon', file);
-    try {
-      const resp = await fetch(`/api/admin/team-icons/${encodeURIComponent(teamKey)}`, {
-        method: 'POST',
-        body: fd,
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok) throw new Error(data.error || 'Ошибка загрузки');
-      await loadIcons();
-    } catch (err) {
-      alert('Ошибка: ' + err.message);
-    }
+    confirmUpload(teamKey, file);
   };
   input.click();
+}
+
+// Превью выбранного файла ДО отправки на сервер
+function confirmUpload(teamKey, file) {
+  const url = URL.createObjectURL(file);
+  const sizeKb = (file.size / 1024).toFixed(1);
+  const nameRu = (modalEl._items || []).find((i) => i.team_key === teamKey)?.team_name_ru || teamKey;
+
+  const box = document.createElement('div');
+  box.id = 'teamIconConfirmModal';
+  box.className = 'modal';
+  box.style.display = 'flex';
+  box.innerHTML = `
+    <div class="modal-content" style="max-width: 380px">
+      <div class="modal-header">
+        <h2>Загрузить иконку?</h2>
+        <button class="modal-close" data-act="cancel">×</button>
+      </div>
+      <div class="modal-body" style="text-align:center">
+        <img src="${url}" alt="" class="team-icon-confirm-preview">
+        <div style="color:#e0e6f0;font-size:0.95em;margin:10px 0 4px">${esc(nameRu)}</div>
+        <div style="color:#8a94a6;font-size:0.8em">${esc(file.name)} · ${sizeKb} КБ</div>
+        <div class="form-actions" style="margin-top:16px;justify-content:center">
+          <button class="form-btn-submit" data-act="ok">Загрузить</button>
+          <button class="form-btn-cancel" data-act="cancel">Отмена</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(box);
+
+  const close = () => {
+    URL.revokeObjectURL(url);
+    box.remove();
+  };
+
+  box.addEventListener('click', async (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (!act) {
+      if (e.target === box) close();
+      return;
+    }
+    if (act === 'cancel') return close();
+    if (act === 'ok') {
+      const fd = new FormData();
+      fd.append('icon', file);
+      try {
+        const resp = await fetch(`/api/admin/team-icons/${encodeURIComponent(teamKey)}`, {
+          method: 'POST',
+          body: fd,
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.error || 'Ошибка загрузки');
+        close();
+        await loadIcons();
+      } catch (err) {
+        alert('Ошибка: ' + err.message);
+      }
+    }
+  });
+}
+
+// Крупный просмотр иконки по клику в таблице
+function showLargeIcon(src, teamName) {
+  const box = document.createElement('div');
+  box.id = 'teamIconLightbox';
+  box.className = 'modal';
+  box.style.display = 'flex';
+  box.innerHTML = `
+    <div class="modal-content" style="max-width: 320px">
+      <div class="modal-header">
+        <h2>${esc(teamName)}</h2>
+        <button class="modal-close">×</button>
+      </div>
+      <div class="modal-body" style="text-align:center">
+        <img src="${src}" alt="" class="team-icon-lightbox-img">
+      </div>
+    </div>
+  `;
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  box.addEventListener('click', (e) => {
+    if (e.target === box || e.target.closest('.modal-close')) close();
+  });
 }
 
 async function removeIcon(teamKey) {
@@ -139,6 +212,11 @@ export function openTeamIconsModal() {
     document.body.appendChild(modalEl);
 
     modalEl.addEventListener('click', (e) => {
+      const preview = e.target.closest('.team-icon-preview');
+      if (preview && preview.dataset.lightboxSrc) {
+        showLargeIcon(preview.dataset.lightboxSrc, preview.dataset.lightboxName || '');
+        return;
+      }
       const btn = e.target.closest('.team-icon-btn');
       if (!btn) return;
       const key = btn.dataset.key;

@@ -462,3 +462,24 @@
   background: rgba(244,67,54,0.16);
 }
 .team-icon-btn.remove:hover { background: rgba(244,67,54,0.3); }
+
+/* Team icons: подтверждение загрузки и крупный просмотр */
+.team-icon-confirm-preview {
+  max-width: 160px;
+  max-height: 160px;
+  object-fit: contain;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  padding: 8px;
+}
+.team-icon-lightbox-img {
+  max-width: 220px;
+  max-height: 220px;
+  object-fit: contain;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 12px;
+}
+.team-icon-preview { cursor: zoom-in; }
