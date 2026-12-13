@@ -50,7 +50,7 @@ function renderRows(items) {
         : '<span style="color:#e8a33d">заглушка</span>'}<div style="font-size:0.75em;margin-top:2px">${getSourceLabel(it.source)}</div></td>
       <td style="white-space:nowrap">
         <button class="team-icon-btn map" data-action="map" data-name="${esc(it.ru_name)}" data-target="${esc(it.team_key || '')}">Сопоставить</button>
-        <button class="team-icon-btn upload" data-action="upload" data-key="${esc(it.ru_name)}">Загрузить</button>
+        <button class="team-icon-btn upload" data-action="upload" data-key="${esc(it.team_key || it.ru_name)}" data-name="${esc(it.ru_name)}">Загрузить</button>
         ${it.source === 'alias' ? `<button class="team-icon-btn remove" data-action="unalias" data-name="${esc(it.ru_name)}">Сбросить</button>` : ''}
       </td>
     </tr>
@@ -223,7 +223,7 @@ async function resizeImageFile(file) {
   return { file: resized, origW, origH, w, h, resized: true };
 }
 
-function pickAndUpload(teamKey) {
+function pickAndUpload(teamKey, displayName) {
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = '.png,.svg,image/png,image/svg+xml';
@@ -237,12 +237,12 @@ function pickAndUpload(teamKey) {
       console.warn('⚠ Не удалось ужать изображение:', err);
       result = { file, origW: null, origH: null, w: null, h: null, resized: false };
     }
-    confirmUpload(teamKey, result);
+    confirmUpload(teamKey, displayName, result);
   };
   input.click();
 }
 
-function confirmUpload(teamKey, img) {
+function confirmUpload(teamKey, displayName, img) {
   const file = img.file;
   const url = URL.createObjectURL(file);
   const sizeKb = (file.size / 1024).toFixed(1);
@@ -264,7 +264,7 @@ function confirmUpload(teamKey, img) {
       </div>
       <div class="modal-body" style="text-align:center">
         <img src="${url}" alt="" class="team-icon-confirm-preview">
-        <div style="color:#e0e6f0;font-size:0.95em;margin:10px 0 4px">${esc(teamKey)}</div>
+        <div style="color:#e0e6f0;font-size:0.95em;margin:10px 0 4px">${esc(displayName || teamKey)}</div>
         <div style="color:#8a94a6;font-size:0.8em">${esc(file.name)} · ${sizeKb} КБ · ${dimNote}</div>
         ${img.resized ? '<div style="color:#e8a33d;font-size:0.78em;margin-top:4px">Изображение ужато до максимума ' + MAX_ICON_DIM + '×' + MAX_ICON_DIM + '</div>' : ''}
         <div class="form-actions" style="margin-top:16px;justify-content:center">
@@ -290,6 +290,8 @@ function confirmUpload(teamKey, img) {
     if (act === 'cancel') return close();
     if (act === 'ok') {
       const fd = new FormData();
+      // Имя команды шлём ДО файла — multer кладёт текстовые поля в req.body
+      fd.append('team_name_ru', displayName || teamKey);
       fd.append('icon', file);
       try {
         const resp = await fetch(`/api/admin/team-icons/${encodeURIComponent(teamKey)}`, {
@@ -387,7 +389,7 @@ export function openTeamIconsModal() {
       const btn = e.target.closest('.team-icon-btn');
       if (!btn) return;
       const action = btn.dataset.action;
-      if (action === 'upload') pickAndUpload(btn.dataset.key);
+      if (action === 'upload') pickAndUpload(btn.dataset.key, btn.dataset.name);
       else if (action === 'map') openMapDialog(btn.dataset.name, btn.dataset.target);
       else if (action === 'unalias') {
         if (!confirm('Убрать сопоставление?')) return;

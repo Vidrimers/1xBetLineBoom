@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import multer from "multer";
 import { AWARD_IMAGE_UPLOAD_DIR, ROOT_DIR } from "../config.js";
+import { safeTeamFilename } from "../utils/teamNames.js";
 
 // Создаём папку для наград если не существует
 if (!fs.existsSync(AWARD_IMAGE_UPLOAD_DIR)) {
@@ -51,10 +52,7 @@ const teamIconStorage = multer.diskStorage({
     cb(null, TEAM_ICON_DIR);
   },
   filename: (req, file, cb) => {
-    const key = String(req.params.teamKey || "team")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "");
+    const key = safeTeamFilename(req.params.teamKey);
     const ext = path.extname(file.originalname).toLowerCase();
     cb(null, `${key}${ext}`);
   },

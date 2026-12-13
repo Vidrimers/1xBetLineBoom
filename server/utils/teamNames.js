@@ -123,3 +123,25 @@ export function getCanonicalMap() {
 export function resetTeamNamesCache() {
   cache = null;
 }
+
+// ===== Транслитерация для имён файлов =====
+// Кириллица не проходит в имена файлов на латинице — транслитерируем,
+// чтобы загруженные вручную иконки не схлопывались в пустое имя.
+const RU_TRANS = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z',
+  и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r',
+  с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch',
+  ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+};
+
+/** Безопасное имя файла для ключа команды (латиница + подчёркивания). */
+export function safeTeamFilename(key) {
+  return String(key || 'team')
+    .toLowerCase()
+    .replace(/[а-яё]/g, (ch) => RU_TRANS[ch] || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80) || 'team';
+}

@@ -4,7 +4,7 @@ import path from 'path';
 import { db } from '../database/db.js';
 import { teamIconUpload, TEAM_ICON_DIR } from '../middleware/upload.js';
 import { ROOT_DIR } from '../config.js';
-import { getCanonicalMap, getRuAliasMap, getCanonicalRuName } from '../utils/teamNames.js';
+import { getCanonicalMap, getRuAliasMap, getCanonicalRuName, safeTeamFilename } from '../utils/teamNames.js';
 
 const router = Router();
 const NAMES_DIR = path.join(ROOT_DIR, 'names');
@@ -33,12 +33,7 @@ function loadDictionaryTeams() {
 
 // Имя файла иконки по ключу команды (та же логика, что в scripts/download-team-icons.cjs)
 function safeFilename(teamKey) {
-  return String(teamKey)
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
+  return safeTeamFilename(teamKey);
 }
 
 // Иконка команды по файлам на диске (источник истины — img/teams)
@@ -236,8 +231,8 @@ router.post('/api/admin/team-icons/:teamKey', (req, res) => {
     try {
       const teamKey = req.params.teamKey;
       const iconFile = req.file.filename;
-      const existing = db.prepare('SELECT team_name_ru FROM team_icons WHERE team_key = ?').get(teamKey);
-      const nameRu = existing?.team_name_ru || req.body.team_name_ru || teamKey;
+      // Отображаемое имя присылает клиент; сохранённое — запасной вариант
+      const nameRu = req.body.team_name_ru || teamKey;
 
       // Удаляем все прежние файлы команды (png/svg) кроме только что загруженного
       const base = safeFilename(teamKey);
