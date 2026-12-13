@@ -984,7 +984,10 @@ function renderBracketStages(isClosed, showAdminButtons = false) {
       positionBracketTitles();
     }
   }, 350); // 300ms анимация + 50ms запас
-  
+
+  // Подставляем иконки команд (нужно после вставки HTML в DOM)
+  setTimeout(() => { if (window.fillTeamIcons) window.fillTeamIcons(document); }, 50);
+
   return html;
 }
 
@@ -1269,14 +1272,15 @@ function renderTeamSlot(stageId, matchIndex, teamIndex, teamName, prediction, is
     }
     
     return `
-      <div class="bracket-team-slot ${highlightClass}" 
+      <div class="bracket-team-slot ${highlightClass}"
            style="${slotStyle} cursor: pointer; padding: 8px;"
-           data-stage="${stageId}" 
-           data-match="${matchIndex}" 
+           data-stage="${stageId}"
+           data-match="${matchIndex}"
            data-team-index="${teamIndex}"
            onclick="openTeamSelectionModal('${stageId}', ${matchIndex}, ${teamIndex}, event)"
            title="${hasMultipleTeams ? 'Две команды - слот заблокирован для ставок. Кликните чтобы выбрать окончательную команду' : 'Кликните для выбора команды. Ctrl+клик для добавления второй команды'}">
         <div class="bracket-team-name" style="font-size: 0.9em;">
+          ${(teamName && !hasMultipleTeams && window.teamIconImg) ? window.teamIconImg(teamName, { size: 16 }) : ''}
           ${displayText}
           ${hasMultipleTeams ? '<span style="color: #ff9800; margin-left: 5px;"><svg class="icon" aria-hidden="true"><use href="#icon-warning"></use></svg></span>' : ''}
         </div>
@@ -1361,14 +1365,14 @@ function renderTeamSlot(stageId, matchIndex, teamIndex, teamName, prediction, is
   }
   
   return `
-    <div class="bracket-team-slot ${highlightClass}" 
-         data-stage="${stageId}" 
-         data-match="${matchIndex}" 
+    <div class="bracket-team-slot ${highlightClass}"
+         data-stage="${stageId}"
+         data-match="${matchIndex}"
          data-team="${teamName || ''}"
-         ${clickHandler} 
+         ${clickHandler}
          style="${cursorStyle} ${duplicateStyle} ${disabledStyle}"
          ${hasMultipleTeams ? 'title="Слот заблокирован - две команды"' : ''}>
-      <div class="bracket-team-name">${displayText}${warningIcon}</div>
+      <div class="bracket-team-name">${(displayTeamName && !hasMultipleTeams && window.teamIconImg) ? window.teamIconImg(displayTeamName, { size: 16 }) : ''}${displayText}${warningIcon}</div>
     </div>
   `;
 }
@@ -1792,8 +1796,9 @@ function updateNextStageDisplay(nextStageId, nextMatchIndex) {
         slot.title = 'Слот заблокирован - две команды';
       } else if (teamName) {
         // Одна команда - устанавливаем название
-        teamNameElement.textContent = teamName;
+        teamNameElement.innerHTML = `${window.teamIconImg ? window.teamIconImg(teamName, { size: 16 }) : ''}${teamName}`;
         slot.dataset.team = teamName;
+        if (window.fillTeamIcons) window.fillTeamIcons(teamNameElement);
         
         // Обновляем обработчик клика
         const isStageClosed = isBracketClosed(currentBracket, nextStageId);
@@ -2122,7 +2127,7 @@ function openTeamSelectionModal(stageId, matchIndex, teamIndex, event) {
            onmouseover="this.style.background='rgba(90, 159, 212, 0.2)'"
            onmouseout="this.style.background='${isSelected ? 'rgba(90, 159, 212, 0.3)' : 'rgba(40, 44, 54, 0.9)'}'"
            onclick="selectTeamForSlot('${stageId}', ${matchIndex}, ${teamIndex}, '${team.replace(/'/g, "\\'")}', event)">
-        ${team} ${isSelected ? '<svg class="icon" aria-hidden="true"><use href="#icon-correct"></use></svg>' : ''}
+        ${window.teamIconImg ? window.teamIconImg(team, { size: 18 }) : ''}${team} ${isSelected ? '<svg class="icon" aria-hidden="true"><use href="#icon-correct"></use></svg>' : ''}
       </div>
     `;
   }).join('');
@@ -2163,6 +2168,7 @@ function openTeamSelectionModal(stageId, matchIndex, teamIndex, event) {
   `;
   
   document.body.appendChild(modal);
+  if (window.fillTeamIcons) window.fillTeamIcons(modal);
   document.body.style.overflow = 'hidden';
   
   // Фокус на поле поиска

@@ -88,6 +88,10 @@ export async function fillTeamIcons(root = document) {
   });
 }
 
+// js/bracket.js — обычный скрипт без модулей, поэтому кладём хелперы в window
+window.teamIconImg = teamIconImg;
+window.fillTeamIcons = fillTeamIcons;
+
 // ===== Общий диалог загрузки иконки (используется и в админке, и по клику на заглушку) =====
 
 const MAX_ICON_DIM = 200;

@@ -524,3 +524,10 @@
 
 
 /* Анимация модалок */
+
+/* bracket-team-name-iconfix: иконка и название по центру по вертикали */
+.bracket-team-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
