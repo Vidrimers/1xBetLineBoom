@@ -23,6 +23,7 @@ logs/
 migrations/
 refactoring-lm/
 temp/
+tasks/
 
 # Базы данных
 *.db
