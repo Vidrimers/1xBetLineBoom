@@ -173,6 +173,18 @@ router.get("/api/events", (req, res) => {
   }
 });
 
+// PUT /api/admin/events/:eventId/standings-url — сохранить ссылку на турнирную таблицу
+router.put("/api/admin/events/:eventId/standings-url", (req, res) => {
+  try {
+    const { eventId } = req.params;
+    const { standings_url } = req.body;
+    db.prepare("UPDATE events SET standings_url = ? WHERE id = ?").run(standings_url || null, eventId);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // GET /api/events/:eventId
 router.get("/api/events/:eventId", (req, res) => {
   try {

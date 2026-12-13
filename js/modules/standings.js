@@ -1,0 +1,291 @@
+import * as state from './state.js';
+
+// ===== МОДАЛКА ТУРНИРНОЙ ТАБЛИЦЫ =====
+
+const POS_KEY = 'standingsModalPos';
+const SIZE_KEY = 'standingsModalSize';
+
+let modalEl = null;
+let isDragging = false;
+let isResizing = false;
+let dragOffsetX = 0, dragOffsetY = 0;
+let startX = 0, startY = 0, startW = 0, startH = 0;
+
+function getCompetitionCode() {
+  const event = state.events.find(e => e.id === state.currentEventId);
+  if (!event?.icon) return null;
+  const map = {
+    'img/cups/champions-league.png': 'CL',
+    'img/cups/european-league.png': 'EL',
+    'img/cups/conference-league.png': 'ECL',
+    'img/cups/england-premier-league.png': 'PL',
+    'img/cups/bundesliga.png': 'BL1',
+    'img/cups/spain-la-liga.png': 'PD',
+    'img/cups/serie-a.png': 'SA',
+    'img/cups/france-league-ligue-1.png': 'FL1',
+    'img/cups/rpl.png': 'RPL',
+    'img/cups/world-cup.png': 'WC',
+    'img/cups/uefa-euro.png': 'EC',
+    '🇳🇱': 'DED'
+  };
+  return map[event.icon] || null;
+}
+
+function getSeason() {
+  const event = state.events.find(e => e.id === state.currentEventId);
+  if (!event) return new Date().getFullYear();
+  // Извлекаем год из названия вроде "Серия A 2026-2027"
+  const m = (event.name || '').match(/(20\d{2})/);
+  return m ? parseInt(m[1]) : new Date().getFullYear();
+}
+
+// Создать модалку если нет
+function ensureModal() {
+  if (modalEl) return;
+  modalEl = document.createElement('div');
+  modalEl.id = 'standingsModal';
+  modalEl.className = 'standings-modal';
+  modalEl.innerHTML = `
+    <div class="standings-modal-header" id="standingsDragHandle">
+      <svg class="icon" aria-hidden="true"><use href="#icon-stats"></use></svg>
+      <span id="standingsModalTitle">Турнирная таблица</span>
+      <button class="standings-modal-close" id="standingsModalClose">×</button>
+    </div>
+    <div class="standings-modal-body" id="standingsModalBody"></div>
+    <div class="standings-modal-resize" id="standingsResizeHandle"></div>
+  `;
+  document.body.appendChild(modalEl);
+
+  // Закрыть
+  document.getElementById('standingsModalClose').addEventListener('click', closeStandingsModal);
+
+  // Drag по шапке
+  const handle = document.getElementById('standingsDragHandle');
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.standings-modal-close')) return;
+    isDragging = true;
+    const rect = modalEl.getBoundingClientRect();
+    dragOffsetX = e.clientX - rect.left;
+    dragOffsetY = e.clientY - rect.top;
+    handle.setPointerCapture(e.pointerId);
+    handle.style.cursor = 'grabbing';
+    e.preventDefault();
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    let x = e.clientX - dragOffsetX;
+    let y = e.clientY - dragOffsetY;
+    x = Math.max(0, Math.min(x, window.innerWidth - 100));
+    y = Math.max(0, Math.min(y, window.innerHeight - 50));
+    modalEl.style.left = x + 'px';
+    modalEl.style.top = y + 'px';
+  });
+  handle.addEventListener('pointerup', (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    handle.style.cursor = 'grab';
+    handle.releasePointerCapture(e.pointerId);
+    savePos();
+  });
+
+  // Resize по правому нижнему углу
+  const rHandle = document.getElementById('standingsResizeHandle');
+  rHandle.addEventListener('pointerdown', (e) => {
+    isResizing = true;
+    const rect = modalEl.getBoundingClientRect();
+    startX = e.clientX; startY = e.clientY;
+    startW = rect.width; startH = rect.height;
+    rHandle.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  rHandle.addEventListener('pointermove', (e) => {
+    if (!isResizing) return;
+    const w = Math.max(320, startW + (e.clientX - startX));
+    const h = Math.max(250, startH + (e.clientY - startY));
+    modalEl.style.width = w + 'px';
+    modalEl.style.height = h + 'px';
+  });
+  rHandle.addEventListener('pointerup', (e) => {
+    if (!isResizing) return;
+    isResizing = false;
+    rHandle.releasePointerCapture(e.pointerId);
+    saveSize();
+  });
+}
+
+function savePos() {
+  localStorage.setItem(POS_KEY, JSON.stringify({ left: modalEl.style.left, top: modalEl.style.top }));
+}
+function saveSize() {
+  localStorage.setItem(SIZE_KEY, JSON.stringify({ width: modalEl.style.width, height: modalEl.style.height }));
+}
+function restorePosSize() {
+  try {
+    const pos = JSON.parse(localStorage.getItem(POS_KEY) || '{}');
+    const size = JSON.parse(localStorage.getItem(SIZE_KEY) || '{}');
+    if (pos.left) modalEl.style.left = pos.left;
+    if (pos.top) modalEl.style.top = pos.top;
+    if (size.width) modalEl.style.width = size.width;
+    if (size.height) modalEl.style.height = size.height;
+  } catch {}
+}
+
+// Закрыть модалку
+export function closeStandingsModal() {
+  if (modalEl) modalEl.classList.remove('visible');
+}
+
+// Открыть модалку
+export async function openStandingsModal() {
+  const event = state.events.find(e => e.id === state.currentEventId);
+  if (!event) return;
+
+  ensureModal();
+  restorePosSize();
+
+  // Если не задана позиция — по центру
+  if (!modalEl.style.left) {
+    modalEl.style.left = Math.max(20, (window.innerWidth - 600) / 2) + 'px';
+    modalEl.style.top = Math.max(20, (window.innerHeight - 500) / 2) + 'px';
+    modalEl.style.width = '600px';
+    modalEl.style.height = '500px';
+  }
+
+  document.getElementById('standingsModalTitle').textContent = `Таблица: ${event.name}`;
+  const body = document.getElementById('standingsModalBody');
+  body.innerHTML = '<div class="standings-loading">Загрузка таблицы...</div>';
+  modalEl.classList.add('visible');
+
+  // Если у турнира есть свой URL — iframe
+  if (event.standings_url) {
+    body.innerHTML = `<iframe src="${event.standings_url}" class="standings-iframe" sandbox="allow-same-origin allow-scripts allow-forms"></iframe>`;
+    return;
+  }
+
+  // Иначе строим из SStats
+  const code = getCompetitionCode();
+  if (!code) {
+    body.innerHTML = '<div class="standings-loading">Не удалось определить лигу. Укажите ссылку вручную в админке.</div>';
+    return;
+  }
+
+  try {
+    const season = getSeason();
+    const resp = await fetch(`/api/standings?competition=${code}&season=${season}`);
+    if (!resp.ok) throw new Error('Ошибка загрузки');
+    const data = await resp.json();
+
+    if (!data.standings || data.standings.length === 0) {
+      body.innerHTML = '<div class="standings-loading">Нет данных</div>';
+      return;
+    }
+
+    let html = `<table class="standings-table">
+      <thead><tr>
+        <th>#</th><th>Команда</th><th>И</th><th>В</th><th>Н</th><th>П</th><th>Мячи</th><th>±</th><th>О</th>
+      </tr></thead><tbody>`;
+    data.standings.forEach((t, i) => {
+      html += `<tr>
+        <td>${i + 1}</td>
+        <td class="standings-team">${t.team}</td>
+        <td>${t.played}</td><td>${t.won}</td><td>${t.drawn}</td><td>${t.lost}</td>
+        <td>${t.gf}:${t.ga}</td>
+        <td>${t.gd > 0 ? '+' : ''}${t.gd}</td>
+        <td class="standings-pts">${t.points}</td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    body.innerHTML = html;
+  } catch (err) {
+    body.innerHTML = `<div class="standings-loading">Ошибка: ${err.message}</div>`;
+  }
+}
+
+// Клик по заголовку сайта
+export function initStandingsTrigger() {
+  const link = document.getElementById('standingsHeaderLink');
+  if (!link) return;
+
+  // ЛКМ — модалка
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    openStandingsModal();
+  });
+
+  // СКМ — новая вкладка
+  link.addEventListener('auxclick', (e) => {
+    if (e.button !== 1) return;
+    e.preventDefault();
+    const event = state.events.find(ev => ev.id === state.currentEventId);
+    const url = event?.standings_url || 'https://www.flashscorekz.com/';
+    window.open(url, '_blank');
+  });
+
+  // Экспорт для onclick из админки
+  window.openStandingsModal = openStandingsModal;
+  window.closeStandingsModal = closeStandingsModal;
+  window.openStandingsUrlModal = openStandingsUrlModal;
+}
+
+// ===== МОДАЛКА РЕДАКТИРОВАНИЯ URL (админка) =====
+
+export function openStandingsUrlModal() {
+  const event = state.events.find(e => e.id === state.currentEventId);
+  if (!event) return;
+
+  let modal = document.getElementById('standingsUrlModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'standingsUrlModal';
+    modal.className = 'modal';
+    modal.style.display = 'none';
+    modal.onclick = (e) => { if (e.target.id === 'standingsUrlModal') modal.style.display = 'none'; };
+    modal.innerHTML = `
+      <div class="modal-content" style="max-width: 500px">
+        <div class="modal-header">
+          <h2><svg class="icon" aria-hidden="true"><use href="#icon-stats"></use></svg> Ссылка на таблицу</h2>
+          <button class="modal-close" onclick="document.getElementById('standingsUrlModal').style.display='none'">×</button>
+        </div>
+        <div class="modal-body">
+          <p style="color:#b0b8c8;font-size:0.9em;margin:0 0 12px">Укажите URL турнирной таблицы для <strong id="standingsUrlEventName"></strong>. Оставьте пустым для автоматического построения из данных SStats.</p>
+          <input type="url" id="standingsUrlInput" placeholder="https://www.flashscorekz.com/football/..." style="width:100%;padding:10px;border:1px solid rgba(90,159,212,0.3);border-radius:6px;background:rgba(255,255,255,0.05);color:#e0e6f0;font-size:0.9em;">
+          <div class="form-actions" style="margin-top:15px">
+            <button class="form-btn-submit" id="standingsUrlSaveBtn">
+              <svg class="icon" aria-hidden="true"><use href="#icon-correct"></use></svg> Сохранить
+            </button>
+            <button class="form-btn-cancel" onclick="document.getElementById('standingsUrlModal').style.display='none'">
+              <svg class="icon" aria-hidden="true"><use href="#icon-wrong"></use></svg> Отмена
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  document.getElementById('standingsUrlEventName').textContent = event.name;
+  document.getElementById('standingsUrlInput').value = event.standings_url || '';
+  modal.style.display = 'flex';
+
+  // Сохранение
+  const saveBtn = document.getElementById('standingsUrlSaveBtn');
+  saveBtn.onclick = async () => {
+    const url = document.getElementById('standingsUrlInput').value.trim();
+    try {
+      const resp = await fetch(`/api/admin/events/${event.id}/standings-url`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ standings_url: url || null })
+      });
+      if (resp.ok) {
+        event.standings_url = url || null;
+        modal.style.display = 'none';
+      } else {
+        alert('Ошибка сохранения');
+      }
+    } catch {
+      alert('Ошибка сохранения');
+    }
+  };
+}

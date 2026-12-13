@@ -518,4 +518,12 @@ export function runMigrations() {
   } catch (e) {
     // Колонка уже существует, игнорируем
   }
+
+  // Миграция: добавляем standings_url в events (ссылка на турнирную таблицу)
+  try {
+    db.prepare("ALTER TABLE events ADD COLUMN standings_url TEXT").run();
+    console.log("✅ Колонка standings_url добавлена в таблицу events");
+  } catch (e) {
+    // Колонка уже существует, игнорируем
+  }
 }

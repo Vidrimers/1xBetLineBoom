@@ -417,6 +417,65 @@ router.get("/api/sstats-teams", async (req, res) => {
   }
 });
 
+// GET /api/standings?competition=PL&season=2026 — турнирная таблица из данных матчей SStats
+router.get("/api/standings", async (req, res) => {
+  try {
+    const { competition, season } = req.query;
+    if (!competition) return res.status(400).json({ error: "Требуется competition" });
+
+    const apiKey = process.env.SSTATS_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: "SSTATS_API_KEY не задан" });
+
+    const leagueId = SSTATS_LEAGUE_MAPPING[competition];
+    if (!leagueId) return res.status(400).json({ error: `Неизвестный турнир: ${competition}` });
+
+    const year = season || new Date().getFullYear();
+    const url = `${SSTATS_API_BASE}/games/list?LeagueId=${leagueId}&Year=${year}`;
+
+    const response = await fetch(url, { headers: { "X-API-Key": apiKey } });
+    if (!response.ok) return res.status(response.status).json({ error: response.statusText });
+
+    const data = await response.json();
+    const games = data.data || [];
+
+    // Считаем таблицу из завершённых матчей
+    const table = {};
+    const ensure = (name) => {
+      if (!table[name]) table[name] = { team: name, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, points: 0 };
+      return table[name];
+    };
+
+    for (const g of games) {
+      if (![8, 9, 10].includes(g.status)) continue;
+      const home = g.homeTeam?.name;
+      const away = g.awayTeam?.name;
+      if (!home || !away) continue;
+
+      const hs = g.homeResult ?? 0;
+      const as = g.awayResult ?? 0;
+
+      const ht = ensure(home);
+      const at = ensure(away);
+      ht.played++; at.played++;
+      ht.gf += hs; ht.ga += as;
+      at.gf += as; at.ga += hs;
+
+      if (hs > as) { ht.won++; ht.points += 3; at.lost++; }
+      else if (hs < as) { at.won++; at.points += 3; ht.lost++; }
+      else { ht.drawn++; at.drawn++; ht.points++; at.points++; }
+    }
+
+    const standings = Object.values(table)
+      .map(t => ({ ...t, gd: t.gf - t.ga }))
+      .sort((a, b) => b.points - a.points || b.gd - a.gd || b.gf - a.gf || a.team.localeCompare(b.team));
+
+    res.json({ competition, year, standings });
+  } catch (error) {
+    console.error("❌ /api/standings ошибка:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // GET /api/live-matches - Получить live матчи для турнира на сегодня
 router.get("/api/live-matches", async (req, res) => {
   console.log(`🔍 /api/live-matches запрос получен, eventId: ${req.query.eventId}`);

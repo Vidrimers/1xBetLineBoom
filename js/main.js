@@ -106,6 +106,7 @@ import {
 } from './modules/participants.js';
 import { loadProfile, displayProfile, loadUserAwards, getAwardIcon, openAvatarModal, closeAvatarModal, saveAvatar, deleteAvatar, editUsername, saveUsername } from './modules/profile.js';
 import { initBetPopupSystem } from './modules/betPopup.js';
+import { initStandingsTrigger, openStandingsModal, closeStandingsModal } from './modules/standings.js';
 import {
   loadSettings,
   openTelegramBindInfoModal,
@@ -902,6 +903,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Инициализируем систему popup'ов ставок
   initBetPopupSystem();
+  initStandingsTrigger();
 
   // Порядок туров загружается в loadMatches() после выбора турнира
 
