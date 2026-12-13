@@ -1375,7 +1375,7 @@ export function generateBetHTML(bet, statusClass, statusText, normalizedPredicti
   return `
     <div class="bet-item ${statusClass}" data-bet-id="${bet.id}" style="${cancelledStyle}">
         <div class="bet-info">
-            <span class="bet-match">${teamIconImg(bet.team1_name, { size: 20 })} ${bet.team1_name} vs ${teamIconImg(bet.team2_name, { size: 20 })} ${bet.team2_name}</span>
+            <span class="bet-match">${teamIconImg(bet.team1_name, { size: 20 })} ${bet.team1_name} vs ${bet.team2_name} ${teamIconImg(bet.team2_name, { size: 20 })}</span>
             <span class="bet-status ${statusClass}">${statusText}</span>
         </div>
         <div style="font-size: 0.9em; color: #b0b8c8; margin-bottom: 5px;">
