@@ -3,6 +3,7 @@
 
 let iconMap = null;      // { 'Арсенал': '/img/teams/arsenal.png', ... }
 let stubUrl = '/img/teams/_stub.svg';
+let canonicalMap = null; // { 'Tottenham': 'Тоттенхем', ... } — EN -> каноническое RU
 let loading = null;      // Promise загрузки (защита от параллельных запросов)
 
 async function ensureLoaded() {
@@ -14,6 +15,7 @@ async function ensureLoaded() {
         if (data && data.map) {
           iconMap = data.map;
           if (data.stub) stubUrl = data.stub;
+          canonicalMap = data.canonical || null;
         } else {
           iconMap = {};
         }
@@ -25,6 +27,19 @@ async function ensureLoaded() {
       });
   }
   return loading;
+}
+
+// Каноническое русское имя для английского названия (единое написание по всему сайту)
+export async function getCanonicalTeamName(enName) {
+  await ensureLoaded();
+  if (!enName || !canonicalMap) return enName;
+  return canonicalMap[enName] || enName;
+}
+
+// Мгновенный вариант после предзагрузки
+export function getCanonicalTeamNameSync(enName) {
+  if (!enName || !canonicalMap) return enName;
+  return canonicalMap[enName] || enName;
 }
 
 // URL иконки по русскому имени команды (или заглушка)

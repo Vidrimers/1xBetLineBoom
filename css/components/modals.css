@@ -483,3 +483,81 @@
   padding: 12px;
 }
 .team-icon-preview { cursor: zoom-in; }
+
+/* Team icons: поиск с крестиком, фильтр, диалог сопоставления */
+.team-icons-searchwrap {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+}
+.team-icons-searchwrap input {
+  width: 100%;
+  padding: 8px 32px 8px 12px;
+  border: 1px solid rgba(90,159,212,0.3);
+  border-radius: 6px;
+  background: rgba(255,255,255,0.05);
+  color: var(--text-primary, #e0e6f0);
+  font-size: 0.9em;
+  box-sizing: border-box;
+}
+.team-icons-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+  color: var(--text-secondary, #b0b8c8);
+  font-size: 1em;
+  line-height: 1;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.team-icons-clear:hover { background: rgba(244,67,54,0.35); color: #fff; }
+
+.team-icons-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary, #b0b8c8);
+  font-size: 0.85em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.team-icons-filter input { cursor: pointer; }
+
+.team-icon-btn.map {
+  border-color: rgba(122,176,224,0.5);
+  background: rgba(122,176,224,0.14);
+}
+.team-icon-btn.map:hover { background: rgba(122,176,224,0.3); }
+
+.team-map-list {
+  margin-top: 10px;
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+}
+.team-map-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  color: var(--text-primary, #e0e6f0);
+  font-size: 0.88em;
+  cursor: pointer;
+  text-align: left;
+}
+.team-map-item:hover { background: rgba(90,159,212,0.16); }
+.team-map-item.selected { background: rgba(76,175,80,0.18); }

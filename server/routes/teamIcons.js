@@ -4,6 +4,7 @@ import path from 'path';
 import { db } from '../database/db.js';
 import { teamIconUpload, TEAM_ICON_DIR } from '../middleware/upload.js';
 import { ROOT_DIR } from '../config.js';
+import { getCanonicalMap, getRuAliasMap, getCanonicalRuName } from '../utils/teamNames.js';
 
 const router = Router();
 const NAMES_DIR = path.join(ROOT_DIR, 'names');
@@ -51,32 +52,108 @@ function findIconFile(teamKey) {
 }
 
 // GET /api/team-icons/map — публичный маппинг: русское имя команды -> URL иконки
-// Используется на фронте, чтобы в любой точке UI подставить иконку по имени команды
+// Покрывает ВСЕ варианты написаний из словарёв + ручные сопоставления (team_icon_aliases).
+// Плюс возвращает канонические имена для унификации отображения.
 router.get('/api/team-icons/map', (req, res) => {
   try {
-    const dict = loadDictionaryTeams(); // en -> { team_key, team_name_ru }
-    const rows = db.prepare('SELECT team_key, team_name_ru, icon_file FROM team_icons').all();
+    const canonical = getCanonicalMap();          // EN -> каноническое RU
+    const ruToEn = getRuAliasMap();                // любое RU -> каноническое RU
+    const aliases = loadAliases();                 // ручное RU -> team_key (EN)
+
+    // Сначала иконка по EN-ключу
+    const iconByEn = {};
+    for (const en of Object.keys(canonical)) {
+      const file = findIconFile(en);
+      if (file) iconByEn[en] = `/img/teams/${file}`;
+    }
+    // Ручные загрузки иконок (team_icons.icon_file) перекрывают файл на диске
+    for (const r of db.prepare('SELECT team_key, icon_file FROM team_icons WHERE icon_file IS NOT NULL').all()) {
+      if (r.icon_file) iconByEn[r.team_key] = `/img/teams/${r.icon_file}`;
+    }
 
     const map = {};
-    const put = (ruName, iconFile) => {
-      if (!ruName) return;
-      map[ruName] = iconFile ? `/img/teams/${iconFile}` : STUB_FILE;
-    };
-
-    // Словари: русское имя -> иконка по EN-ключу
-    for (const [en, info] of dict.entries()) {
-      put(info.team_name_ru, findIconFile(en));
+    // Все словарные варианты написаний -> иконка своего EN-ключа
+    for (const { ru, en } of iterAllPairs()) {
+      if (iconByEn[en]) map[ru] = iconByEn[en];
+      else if (!(ru in map)) map[ru] = STUB_FILE;
+    }
+    // Ручные сопоставления имеют приоритет над словарями
+    for (const [ruName, teamKey] of Object.entries(aliases)) {
+      map[ruName] = iconByEn[teamKey] || STUB_FILE;
     }
 
-    // Ручные записи БД могут добавлять имена вне словарей
-    for (const r of rows) {
-      const iconFile = findIconFile(r.team_key) || r.icon_file;
-      put(r.team_name_ru || r.team_key, iconFile);
-    }
-
-    res.json({ success: true, map, stub: STUB_FILE });
+    res.json({
+      success: true,
+      map,
+      stub: STUB_FILE,
+      canonical,     // EN -> RU (канон)
+      ruAliases: ruToEn, // любое RU -> каноническое RU
+    });
   } catch (error) {
     console.error('❌ /api/team-icons/map:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ===== Ручные сопоставления имён =====
+
+function loadAliases() {
+  const out = {};
+  try {
+    for (const r of db.prepare('SELECT ru_name, team_key FROM team_icon_aliases').all()) {
+      out[r.ru_name] = r.team_key;
+    }
+  } catch {}
+  return out;
+}
+
+function iterAllPairs() {
+  const seen = new Set();
+  if (!fs.existsSync(NAMES_DIR)) return [];
+  const pairs = [];
+  for (const file of fs.readdirSync(NAMES_DIR)) {
+    if (!file.endsWith('.json') || file.includes('Players') || file === 'PlayerNames.json') continue;
+    let data;
+    try { data = JSON.parse(fs.readFileSync(path.join(NAMES_DIR, file), 'utf8')); } catch { continue; }
+    const teams = data.teams || data || {};
+    for (const [ru, en] of Object.entries(teams)) {
+      if (typeof en !== 'string' || typeof ru !== 'string') continue;
+      const key = ru + '\u0000' + en;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pairs.push({ ru, en });
+    }
+  }
+  return pairs;
+}
+
+// PUT /api/admin/team-icons/alias — привязать русское имя к команде
+router.put('/api/admin/team-icons/alias', (req, res) => {
+  try {
+    const { ru_name, team_key } = req.body || {};
+    if (!ru_name || !team_key) {
+      return res.status(400).json({ success: false, error: 'Нужны ru_name и team_key' });
+    }
+    db.prepare(`
+      INSERT INTO team_icon_aliases (ru_name, team_key, updated_at)
+      VALUES (?, ?, datetime('now'))
+      ON CONFLICT(ru_name) DO UPDATE SET team_key = excluded.team_key, updated_at = datetime('now')
+    `).run(String(ru_name).trim(), String(team_key).trim());
+    console.log(`🔗 Сопоставление: "${ru_name}" -> ${team_key}`);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('❌ PUT alias:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// DELETE /api/admin/team-icons/alias/:ruName — убрать ручное сопоставление
+router.delete('/api/admin/team-icons/alias/:ruName', (req, res) => {
+  try {
+    db.prepare('DELETE FROM team_icon_aliases WHERE ru_name = ?').run(req.params.ruName);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('❌ DELETE alias:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
@@ -84,45 +161,62 @@ router.get('/api/team-icons/map', (req, res) => {
 // GET /api/admin/team-icons — список команд: превью, статус иконки
 router.get('/api/admin/team-icons', (req, res) => {
   try {
-    const dict = loadDictionaryTeams();
-    const rows = db.prepare('SELECT team_key, team_name_ru, icon_file, source, updated_at FROM team_icons').all();
-    const byKey = new Map(rows.map((r) => [r.team_key, r]));
+    const canonical = getCanonicalMap();   // EN -> каноническое RU
+    const aliases = loadAliases();         // ручное RU -> EN
 
-    const seen = new Set();
-    const items = [];
+    // Иконка по EN-ключу: файл на диске, затем ручная загрузка из team_icons
+    const iconByEn = {};
+    for (const en of Object.keys(canonical)) {
+      const file = findIconFile(en);
+      if (file) iconByEn[en] = file;
+    }
+    for (const r of db.prepare('SELECT team_key, icon_file FROM team_icons WHERE icon_file IS NOT NULL').all()) {
+      if (r.icon_file) iconByEn[r.team_key] = r.icon_file;
+    }
 
-    // Ручные переопределения из БД идут первыми (могут быть вне словарей)
-    for (const r of rows) {
-      seen.add(r.team_key);
-      // Файл на диске — источник истины; запись БД подсказывает имя/статус
-      const onDisk = findIconFile(r.team_key);
-      const iconFile = onDisk || r.icon_file;
-      items.push({
-        team_key: r.team_key,
-        team_name_ru: r.team_name_ru || r.team_key,
+    // Строки = каждое русское имя, которое может отображаться в UI
+    const rowsByName = new Map();
+    const putName = (ruName, teamKey, source) => {
+      if (!ruName) return;
+      const iconFile = iconByEn[teamKey] || findIconFile(ruName);
+      rowsByName.set(ruName, {
+        ru_name: ruName,
+        team_key: teamKey || null,
+        team_name_canonical: teamKey ? (canonical[teamKey] || teamKey) : null,
         icon: iconFile ? `/img/teams/${iconFile}` : STUB_FILE,
         has_icon: !!iconFile,
-        source: iconFile ? (r.source || 'api') : 'stub',
-        updated_at: r.updated_at,
+        source,
       });
+    };
+
+    // Словарные варианты написаний
+    for (const { ru, en } of iterAllPairs()) putName(ru, en, 'dict');
+    // Ручные сопоставления перекрывают словари
+    for (const [ruName, teamKey] of Object.entries(aliases)) putName(ruName, teamKey, 'alias');
+    // Свои загруженные иконки под конкретное имя
+    for (const r of db.prepare('SELECT team_key, icon_file FROM team_icons WHERE icon_file IS NOT NULL').all()) {
+      if (rowsByName.has(r.team_key)) {
+        const row = rowsByName.get(r.team_key);
+        row.icon = `/img/teams/${r.icon_file}`;
+        row.has_icon = true;
+        if (row.source === 'dict') row.source = 'manual';
+      }
     }
 
-    // Остальные команды из словарей
-    for (const [en, info] of dict.entries()) {
-      if (seen.has(en)) continue;
-      const onDisk = findIconFile(en);
-      items.push({
-        team_key: en,
-        team_name_ru: info.team_name_ru,
-        icon: onDisk ? `/img/teams/${onDisk}` : STUB_FILE,
-        has_icon: !!onDisk,
-        source: onDisk ? 'api' : 'none',
-        updated_at: null,
-      });
-    }
+    const items = [...rowsByName.values()]
+      .sort((a, b) => a.ru_name.localeCompare(b.ru_name, 'ru'));
 
-    items.sort((a, b) => a.team_name_ru.localeCompare(b.team_name_ru, 'ru'));
-    res.json({ success: true, items });
+    // Справочник команд для выпадашки «Сопоставить»
+    const teams = Object.entries(canonical).map(([en, ru]) => ({ team_key: en, team_name_ru: ru }))
+      .sort((a, b) => a.team_name_ru.localeCompare(b.team_name_ru, 'ru'));
+
+    const withIcon = items.filter((i) => i.has_icon).length;
+    res.json({
+      success: true,
+      items,
+      teams,
+      stats: { total: items.length, with_icon: withIcon, stubs: items.length - withIcon },
+    });
   } catch (error) {
     console.error('❌ /api/admin/team-icons:', error);
     res.status(500).json({ success: false, error: error.message });

@@ -11,6 +11,7 @@ import { getSqliteDateOffsetMod } from '../services/autoCountingService.js';
 import { checkRoundInactivity } from '../services/inactivityService.js';
 import { SSTATS_API_KEY, SSTATS_API_BASE, SSTATS_LEAGUE_MAPPING, COMPETITION_DICTIONARY_MAPPING, PLAYERS_DICTIONARY_MAPPING, ICON_TO_COMPETITION, ROOT_DIR } from '../config.js';
 import { normalizeTeamNameForAPI, translateTeamNameToEnglish, normalizeTeamName, getMatchStatus } from '../utils/helpers.js';
+import { getCanonicalRuName } from '../utils/teamNames.js';
 
 const router = Router();
 
@@ -439,7 +440,11 @@ router.get("/api/standings", async (req, res) => {
     const games = data.data || [];
 
     const reverseMapping = getAllTeamsReverseMapping();
-    const ru = (name) => translateTeamWithMapping(name, reverseMapping);
+    // Единые русские имена: канонический вариант из словарёв, иначе нечёткий поиск
+    const ru = (name) => {
+      const canon = getCanonicalRuName(name);
+      return canon !== name ? canon : translateTeamWithMapping(name, reverseMapping);
+    };
     const fmtDate = (iso) => {
       if (!iso) return '';
       const d = new Date(iso);
@@ -670,8 +675,11 @@ router.get("/api/live-matches", async (req, res) => {
       }
     }
     
-    // Функция для перевода английского названия в русское
-    const translateTeam = (teamName) => translateTeamWithMapping(teamName, reverseMapping);
+    // Функция для перевода английского названия в русское (единый канон имён)
+    const translateTeam = (teamName) => {
+      const canon = getCanonicalRuName(teamName);
+      return canon !== teamName ? canon : translateTeamWithMapping(teamName, reverseMapping);
+    };
     
     // Определяем диапазон дат для запроса (сегодня)
     const now = new Date();
@@ -1820,14 +1828,18 @@ router.post("/api/live-matches-by-ids", async (req, res) => {
               if (game) {
                 console.log(`✅ SStats API вернул данные для матча ${matchId}: ${game.homeTeam?.name} ${game.homeResult || 0}:${game.awayResult || 0} ${game.awayTeam?.name}`);
                 const ruMapping = getAllTeamsReverseMapping();
+                const toRu = (n) => {
+                  const canon = getCanonicalRuName(n);
+                  return canon !== n ? canon : translateTeamWithMapping(n, ruMapping);
+                };
                 const rawTeam1 = game.homeTeam?.name || '';
                 const rawTeam2 = game.awayTeam?.name || '';
                 allMatches.push({
                   id: matchId,
-                  team1: rawTeam1 ? translateTeamWithMapping(rawTeam1, ruMapping) : 'Команда 1',
-                  team2: rawTeam2 ? translateTeamWithMapping(rawTeam2, ruMapping) : 'Команда 2',
-                  homeTeam: rawTeam1 ? translateTeamWithMapping(rawTeam1, ruMapping) : 'Команда 1',
-                  awayTeam: rawTeam2 ? translateTeamWithMapping(rawTeam2, ruMapping) : 'Команда 2',
+                  team1: rawTeam1 ? toRu(rawTeam1) : 'Команда 1',
+                  team2: rawTeam2 ? toRu(rawTeam2) : 'Команда 2',
+                  homeTeam: rawTeam1 ? toRu(rawTeam1) : 'Команда 1',
+                  awayTeam: rawTeam2 ? toRu(rawTeam2) : 'Команда 2',
                   score: `${game.homeResult || 0}:${game.awayResult || 0}`,
                   homeResult: game.homeResult || 0,
                   awayResult: game.awayResult || 0,

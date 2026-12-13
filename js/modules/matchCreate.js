@@ -1,6 +1,7 @@
 import * as state from './state.js';
 import { lockBodyScroll, unlockBodyScroll, showCustomAlert, showCustomConfirm } from './ui.js';
 import { loadMatches, displayMatches } from './matches.js';
+import { getCanonicalTeamNameSync, preloadTeamIcons } from './teamIcon.js';
 
 // ===== СЛОВАРЬ КОМАНД ДЛЯ МАТЧЕЙ =====
 
@@ -673,7 +674,12 @@ export async function loadParsePreview() {
     // Сохраняем переводы на уровне модуля для использования в submitBulkParse
     moduleTeamTranslations = teamTranslations;
 
+    // Канонические русские имена — единое написание для всех турниров
+    await preloadTeamIcons();
+
     const translateTeamName = (englishName) => {
+      const canon = getCanonicalTeamNameSync(englishName);
+      if (canon && canon !== englishName) return canon;
       return teamTranslations[englishName.toLowerCase()] || englishName;
     };
 
@@ -864,8 +870,12 @@ export async function submitBulkParse(event) {
       }
 
       const baseMatch = {
-        team1_name: moduleTeamTranslations[match.homeTeam.name.toLowerCase()] || match.homeTeam.name,
-        team2_name: moduleTeamTranslations[match.awayTeam.name.toLowerCase()] || match.awayTeam.name,
+        team1_name: getCanonicalTeamNameSync(match.homeTeam.name) !== match.homeTeam.name
+          ? getCanonicalTeamNameSync(match.homeTeam.name)
+          : (moduleTeamTranslations[match.homeTeam.name.toLowerCase()] || match.homeTeam.name),
+        team2_name: getCanonicalTeamNameSync(match.awayTeam.name) !== match.awayTeam.name
+          ? getCanonicalTeamNameSync(match.awayTeam.name)
+          : (moduleTeamTranslations[match.awayTeam.name.toLowerCase()] || match.awayTeam.name),
         match_date: match.utcDate,
         round: roundName,
         event_id: state.currentEventId,

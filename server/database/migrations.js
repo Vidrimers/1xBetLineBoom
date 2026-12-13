@@ -542,4 +542,18 @@ export function runMigrations() {
   } catch (e) {
     console.warn("⚠ Не удалось создать team_icons:", e.message);
   }
+
+  // Миграция: ручные сопоставления «русское имя -> команда» (для имён вне словарёв)
+  try {
+    db.prepare(`
+      CREATE TABLE IF NOT EXISTS team_icon_aliases (
+        ru_name TEXT PRIMARY KEY,
+        team_key TEXT NOT NULL,
+        updated_at TEXT DEFAULT (datetime('now'))
+      )
+    `).run();
+    console.log("✅ Таблица team_icon_aliases готова");
+  } catch (e) {
+    console.warn("⚠ Не удалось создать team_icon_aliases:", e.message);
+  }
 }
