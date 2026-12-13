@@ -50,6 +50,37 @@ function findIconFile(teamKey) {
   return null;
 }
 
+// GET /api/team-icons/map — публичный маппинг: русское имя команды -> URL иконки
+// Используется на фронте, чтобы в любой точке UI подставить иконку по имени команды
+router.get('/api/team-icons/map', (req, res) => {
+  try {
+    const dict = loadDictionaryTeams(); // en -> { team_key, team_name_ru }
+    const rows = db.prepare('SELECT team_key, team_name_ru, icon_file FROM team_icons').all();
+
+    const map = {};
+    const put = (ruName, iconFile) => {
+      if (!ruName) return;
+      map[ruName] = iconFile ? `/img/teams/${iconFile}` : STUB_FILE;
+    };
+
+    // Словари: русское имя -> иконка по EN-ключу
+    for (const [en, info] of dict.entries()) {
+      put(info.team_name_ru, findIconFile(en));
+    }
+
+    // Ручные записи БД могут добавлять имена вне словарей
+    for (const r of rows) {
+      const iconFile = findIconFile(r.team_key) || r.icon_file;
+      put(r.team_name_ru || r.team_key, iconFile);
+    }
+
+    res.json({ success: true, map, stub: STUB_FILE });
+  } catch (error) {
+    console.error('❌ /api/team-icons/map:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // GET /api/admin/team-icons — список команд: превью, статус иконки
 router.get('/api/admin/team-icons', (req, res) => {
   try {

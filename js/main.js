@@ -108,6 +108,7 @@ import { loadProfile, displayProfile, loadUserAwards, getAwardIcon, openAvatarMo
 import { initBetPopupSystem } from './modules/betPopup.js';
 import { initStandingsTrigger, openStandingsModal, closeStandingsModal } from './modules/standings.js';
 import { initTeamIconsExport } from './modules/teamIcons.js';
+import { preloadTeamIcons } from './modules/teamIcon.js';
 import {
   loadSettings,
   openTelegramBindInfoModal,
@@ -906,6 +907,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initBetPopupSystem();
   initStandingsTrigger();
   initTeamIconsExport();
+  preloadTeamIcons();
 
   // Порядок туров загружается в loadMatches() после выбора турнира
 

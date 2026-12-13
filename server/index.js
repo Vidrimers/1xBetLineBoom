@@ -139,6 +139,7 @@ const PUBLIC_PATHS_PREFIX = [
   '/match-bet-stats/',                  // GET: статистика ставок по матчу
   '/rounds-order/',                     // GET: порядок туров
   '/standings',                         // GET: турнирная таблица
+  '/team-icons/map',                    // GET: маппинг иконок команд (RU имя -> URL)
 ];
 
 function isPublicPath(path) {

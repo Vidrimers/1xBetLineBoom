@@ -3,6 +3,7 @@
 
 import { currentUser, currentLiveEventId, events as siteEvents, getLiveEventName } from './state.js';
 import { showCustomAlert } from './ui.js';
+import { teamIconImg, fillTeamIcons } from './teamIcon.js';
 
 // Кэш для словаря имен игроков
 let playerNamesDict = null;
@@ -168,7 +169,8 @@ export function displayBasicStats(matchData) {
 
   let html = `
     <div style="background: rgba(90, 159, 212, 0.1); padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 3px solid #5a9fd4;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 14px;">
+        ${teamIconImg(matchData.team1, { size: 40 })}
         <div style="text-align: center; flex: 1;">
           <div style="color: #e0e6f0; font-size: 1.1em; font-weight: 600; margin-bottom: 5px;">${matchData.team1}</div>
         </div>
@@ -180,6 +182,7 @@ export function displayBasicStats(matchData) {
         <div style="text-align: center; flex: 1;">
           <div style="color: #e0e6f0; font-size: 1.1em; font-weight: 600; margin-bottom: 5px;">${matchData.team2}</div>
         </div>
+        ${teamIconImg(matchData.team2, { size: 40 })}
       </div>
       ${matchData.match_time ? `
         <div style="text-align: center; color: #b0b8c8; font-size: 0.9em; margin-top: 10px;">
@@ -225,6 +228,7 @@ export function displayBasicStats(matchData) {
   }
 
   content.innerHTML = html;
+  fillTeamIcons(content);
 }
 
 export async function displayDetailedStats(details, matchData) {
@@ -260,7 +264,8 @@ export async function displayDetailedStats(details, matchData) {
 
   let html = `
     <div style="background: rgba(90, 159, 212, 0.1); padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 3px solid #5a9fd4;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 14px;">
+        ${teamIconImg(matchData.team1, { size: 40 })}
         <div style="text-align: center; flex: 1;">
           <div style="color: #e0e6f0; font-size: 1.1em; font-weight: 600; margin-bottom: 5px;">${matchData.team1}</div>
         </div>
@@ -272,6 +277,7 @@ export async function displayDetailedStats(details, matchData) {
         <div style="text-align: center; flex: 1;">
           <div style="color: #e0e6f0; font-size: 1.1em; font-weight: 600; margin-bottom: 5px;">${matchData.team2}</div>
         </div>
+        ${teamIconImg(matchData.team2, { size: 40 })}
       </div>
       ${game.date ? `
         <div style="text-align: center; color: #b0b8c8; font-size: 0.9em; margin-top: 10px;">
@@ -294,6 +300,7 @@ export async function displayDetailedStats(details, matchData) {
       </div>
     `;
     content.innerHTML = html;
+  fillTeamIcons(content);
     return;
   }
 
@@ -313,6 +320,7 @@ export async function displayDetailedStats(details, matchData) {
   `;
 
   content.innerHTML = html;
+  fillTeamIcons(content);
 
   window.currentLiveStatsData = { details, matchData, stats, events, lineupPlayers, game };
 
