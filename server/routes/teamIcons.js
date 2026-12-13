@@ -3,8 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import { db } from '../database/db.js';
 import { teamIconUpload, TEAM_ICON_DIR } from '../middleware/upload.js';
-import { ROOT_DIR } from '../config.js';
-import { getCanonicalMap, getRuAliasMap, getCanonicalRuName, safeTeamFilename } from '../utils/teamNames.js';
+import { ROOT_DIR, ICON_TO_COMPETITION, COMPETITION_DICTIONARY_MAPPING } from '../config.js';
+import { getCanonicalMap, getRuAliasMap, getCanonicalRuName, getRuToEnMap, safeTeamFilename } from '../utils/teamNames.js';
 
 const router = Router();
 const NAMES_DIR = path.join(ROOT_DIR, 'names');
@@ -83,6 +83,7 @@ router.get('/api/team-icons/map', (req, res) => {
       stub: STUB_FILE,
       canonical,     // EN -> RU (канон)
       ruAliases: ruToEn, // любое RU -> каноническое RU
+      ruToEn: getRuToEnMap(), // любое RU -> EN ключ (для загрузки иконки)
     });
   } catch (error) {
     console.error('❌ /api/team-icons/map:', error);
@@ -206,10 +207,36 @@ router.get('/api/admin/team-icons', (req, res) => {
       .sort((a, b) => a.team_name_ru.localeCompare(b.team_name_ru, 'ru'));
 
     const withIcon = items.filter((i) => i.has_icon).length;
+
+    // Группировка по активным турнирам — для табов в модалке
+    const tournaments = [];
+    try {
+      const events = db.prepare(`
+        SELECT id, name, icon FROM events
+        WHERE locked_reason IS NULL AND status != 'completed'
+        ORDER BY name
+      `).all();
+      for (const ev of events) {
+        const code = ICON_TO_COMPETITION[ev.icon];
+        const dictFile = code && COMPETITION_DICTIONARY_MAPPING[code];
+        if (!dictFile) continue;
+        let teams = [];
+        try {
+          const d = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, dictFile), 'utf8'));
+          teams = Object.keys(d.teams || d || {});
+        } catch {}
+        if (!teams.length) continue;
+        tournaments.push({ id: ev.id, name: ev.name, teams });
+      }
+    } catch (e) {
+      console.warn('⚠ Не удалось собрать турниры для табов:', e.message);
+    }
+
     res.json({
       success: true,
       items,
       teams,
+      tournaments,
       stats: { total: items.length, with_icon: withIcon, stubs: items.length - withIcon },
     });
   } catch (error) {

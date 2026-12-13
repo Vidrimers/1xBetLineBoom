@@ -1,5 +1,6 @@
 import * as state from './state.js';
-import { teamIconImg, fillTeamIcons } from './teamIcon.js';
+import { teamIconImg, fillTeamIcons, openIconUploadForTeam } from './teamIcon.js';
+import { isAdmin } from './admin.js';
 
 // ===== Модалка турнирной таблицы =====
 
@@ -56,6 +57,21 @@ function ensureModal() {
   document.body.appendChild(modalEl);
 
   document.getElementById('standingsModalClose').addEventListener('click', closeStandingsModal);
+
+  // Клик по заглушке — админ может сразу загрузить иконку команды
+  document.getElementById('standingsModalBody').addEventListener('click', async (e) => {
+    const img = e.target.closest('img[data-stub]');
+    if (!img || !isAdmin()) return;
+    const name = img.getAttribute('data-team-icon');
+    const uploaded = await openIconUploadForTeam(name);
+    if (uploaded) {
+      await fillTeamIcons(document);
+      modalEl.querySelectorAll('img[data-stub]').forEach((el) => {
+        el.classList.add('stub-clickable');
+        el.title = 'Загрузить иконку команды';
+      });
+    }
+  });
 
   const handle = document.getElementById('standingsDragHandle');
   handle.addEventListener('pointerdown', (e) => {
@@ -158,7 +174,7 @@ function zoneClass(index, total) {
 const RESULT_LETTER = { W: 'В', D: 'Н', L: 'П' };
 const RESULT_CLASS = { W: 'form-w', D: 'form-d', L: 'form-l' };
 
-function renderTable() {
+async function renderTable() {
   const body = document.getElementById('standingsModalBody');
   if (!standingsData || !standingsData.standings || standingsData.standings.length === 0) {
     body.innerHTML = '<div class="standings-loading">Нет данных</div>';
@@ -216,7 +232,14 @@ function renderTable() {
 
   html += '</tbody></table>';
   body.innerHTML = html;
-  fillTeamIcons(body);
+  await fillTeamIcons(body);
+  // Админу разрешаем клик по заглушке — быстрая загрузка иконки
+  if (isAdmin()) {
+    body.querySelectorAll('img[data-stub]').forEach((img) => {
+      img.classList.add('stub-clickable');
+      img.title = 'Загрузить иконку команды';
+    });
+  }
 
   body.querySelectorAll('.standings-tab').forEach(btn => {
     btn.addEventListener('click', () => {

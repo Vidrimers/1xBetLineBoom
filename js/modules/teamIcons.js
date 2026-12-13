@@ -1,6 +1,6 @@
 // ===== Модалка управления иконками команд (админка) =====
 
-import { fillTeamIcons } from './teamIcon.js';
+import { fillTeamIcons, openIconUploadForTeam } from './teamIcon.js';
 
 let modalEl = null;
 
@@ -16,11 +16,23 @@ function getSourceLabel(source) {
   return '<span style="color:#8a94a6">словарь</span>';
 }
 
-function renderRows(items) {
+function getFilteredItems() {
+  const items = modalEl._items || [];
   const q = (document.getElementById('teamIconsSearch')?.value || '').toLowerCase().trim();
   const onlyStubs = !!document.getElementById('teamIconsOnlyStubs')?.checked;
+  const tabIdx = modalEl._activeTab ?? -1;
 
   let filtered = items;
+
+  // Таб по турниру: -1 = все
+  if (tabIdx >= 0) {
+    const tournament = (modalEl._tournaments || [])[tabIdx];
+    if (tournament) {
+      const set = new Set(tournament.teams);
+      filtered = filtered.filter((it) => set.has(it.ru_name));
+    }
+  }
+
   if (onlyStubs) filtered = filtered.filter((it) => !it.has_icon);
   if (q) {
     filtered = filtered.filter((it) =>
@@ -28,7 +40,25 @@ function renderRows(items) {
       String(it.team_key || '').toLowerCase().includes(q) ||
       String(it.team_name_canonical || '').toLowerCase().includes(q));
   }
+  return filtered;
+}
 
+function renderTabs() {
+  const wrap = document.getElementById('teamIconsTabs');
+  if (!wrap) return;
+  const tournaments = modalEl._tournaments || [];
+  const active = modalEl._activeTab ?? -1;
+
+  const tabs = [
+    `<button class="standings-tab${active === -1 ? ' active' : ''}" data-tab="-1">Все</button>`,
+    ...tournaments.map((t, i) =>
+      `<button class="standings-tab${active === i ? ' active' : ''}" data-tab="${i}" title="${esc(t.name)}">${esc(t.name)}</button>`),
+  ];
+  wrap.innerHTML = tabs.join('');
+}
+
+function renderRows() {
+  const filtered = getFilteredItems();
   const tbody = document.getElementById('teamIconsBody');
   if (!tbody) return;
 
@@ -57,6 +87,14 @@ function renderRows(items) {
   `).join('');
 }
 
+function updateCount() {
+  const counter = document.getElementById('teamIconsCount');
+  if (!counter || !modalEl._stats) return;
+  const { total, with_icon, stubs } = modalEl._stats;
+  const filtered = getFilteredItems().length;
+  counter.textContent = `Показано: ${filtered} · всего: ${total} · с иконкой: ${with_icon} · заглушек: ${stubs}`;
+}
+
 async function loadIcons() {
   const body = document.getElementById('teamIconsBody');
   if (body) body.innerHTML = '<tr><td colspan="5" style="padding:16px;text-align:center;color:#8a94a6">Загрузка...</td></tr>';
@@ -66,17 +104,16 @@ async function loadIcons() {
     const data = await resp.json();
     modalEl._items = data.items || [];
     modalEl._teams = data.teams || [];
-    renderRows(modalEl._items);
-    const counter = document.getElementById('teamIconsCount');
-    if (counter && data.stats) {
-      counter.textContent = `Всего: ${data.stats.total} · с иконкой: ${data.stats.with_icon} · заглушек: ${data.stats.stubs}`;
-    }
+    modalEl._tournaments = data.tournaments || [];
+    modalEl._stats = data.stats || null;
+    renderTabs();
+    renderRows();
+    updateCount();
   } catch (err) {
     if (body) body.innerHTML = `<tr><td colspan="5" style="padding:16px;text-align:center;color:#f44336">Ошибка: ${esc(err.message)}</td></tr>`;
   }
 }
 
-// Крестик в поле поиска
 function updateClearBtn() {
   const input = document.getElementById('teamIconsSearch');
   const btn = document.getElementById('teamIconsClear');
@@ -89,7 +126,6 @@ function openMapDialog(ruName, currentKey) {
   const teams = modalEl._teams || [];
 
   const box = document.createElement('div');
-  box.id = 'teamIconMapModal';
   box.className = 'modal';
   box.style.display = 'flex';
   box.innerHTML = `
@@ -140,12 +176,11 @@ function openMapDialog(ruName, currentKey) {
     const act = e.target.closest('[data-act]')?.dataset.act;
 
     if (item) {
-      const teamKey = item.dataset.key;
       try {
         const resp = await fetch('/api/admin/team-icons/alias', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ru_name: ruName, team_key: teamKey }),
+          body: JSON.stringify({ ru_name: ruName, team_key: item.dataset.key }),
         });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok) throw new Error(data.error || 'Ошибка сопоставления');
@@ -169,149 +204,11 @@ function openMapDialog(ruName, currentKey) {
     }
   });
 
-  box.addEventListener('input', (e) => {
-    if (e.target.id === 'teamMapSearch') renderList();
-  });
-
   box.querySelector('#teamMapSearch').focus();
-}
-
-// ===== Загрузка файла с подтверждением =====
-
-const MAX_ICON_DIM = 200;
-
-// Ужимаем PNG вписыванием в MAX_ICON_DIM (без апскейла). SVG не трогаем — вектор.
-async function resizeImageFile(file) {
-  const isSvg = /svg/i.test(file.type || '') || /\.svg$/i.test(file.name || '');
-  if (isSvg) return { file, origW: null, origH: null, w: null, h: null, resized: false };
-
-  let bitmap;
-  try {
-    bitmap = await createImageBitmap(file);
-  } catch {
-    return { file, origW: null, origH: null, w: null, h: null, resized: false };
-  }
-
-  const origW = bitmap.width;
-  const origH = bitmap.height;
-
-  // Мелочь не ужимаем
-  if (origW <= MAX_ICON_DIM && origH <= MAX_ICON_DIM) {
-    bitmap.close?.();
-    return { file, origW, origH, w: origW, h: origH, resized: false };
-  }
-
-  const scale = Math.min(MAX_ICON_DIM / origW, MAX_ICON_DIM / origH);
-  const w = Math.max(1, Math.round(origW * scale));
-  const h = Math.max(1, Math.round(origH * scale));
-
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  // Прозрачность сохраняем — canvas по умолчанию прозрачный
-  ctx.drawImage(bitmap, 0, 0, w, h);
-  bitmap.close?.();
-
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) return { file, origW, origH, w: origW, h: origH, resized: false };
-
-  const newName = String(file.name || 'icon').replace(/\.\w+$/, '') + '.png';
-  const resized = new File([blob], newName, { type: 'image/png' });
-  return { file: resized, origW, origH, w, h, resized: true };
-}
-
-function pickAndUpload(teamKey, displayName) {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.png,.svg,image/png,image/svg+xml';
-  input.onchange = async () => {
-    const file = input.files && input.files[0];
-    if (!file) return;
-    let result;
-    try {
-      result = await resizeImageFile(file);
-    } catch (err) {
-      console.warn('⚠ Не удалось ужать изображение:', err);
-      result = { file, origW: null, origH: null, w: null, h: null, resized: false };
-    }
-    confirmUpload(teamKey, displayName, result);
-  };
-  input.click();
-}
-
-function confirmUpload(teamKey, displayName, img) {
-  const file = img.file;
-  const url = URL.createObjectURL(file);
-  const sizeKb = (file.size / 1024).toFixed(1);
-  const dimNote = img.origW
-    ? (img.resized
-        ? `будет ${img.w}×${img.h} (было ${img.origW}×${img.origH})`
-        : `${img.origW}×${img.origH}`)
-    : 'SVG';
-
-  const box = document.createElement('div');
-  box.id = 'teamIconConfirmModal';
-  box.className = 'modal';
-  box.style.display = 'flex';
-  box.innerHTML = `
-    <div class="modal-content" style="max-width: 380px">
-      <div class="modal-header">
-        <h2>Загрузить иконку?</h2>
-        <button class="modal-close" data-act="cancel">×</button>
-      </div>
-      <div class="modal-body" style="text-align:center">
-        <img src="${url}" alt="" class="team-icon-confirm-preview">
-        <div style="color:#e0e6f0;font-size:0.95em;margin:10px 0 4px">${esc(displayName || teamKey)}</div>
-        <div style="color:#8a94a6;font-size:0.8em">${esc(file.name)} · ${sizeKb} КБ · ${dimNote}</div>
-        ${img.resized ? '<div style="color:#e8a33d;font-size:0.78em;margin-top:4px">Изображение ужато до максимума ' + MAX_ICON_DIM + '×' + MAX_ICON_DIM + '</div>' : ''}
-        <div class="form-actions" style="margin-top:16px;justify-content:center">
-          <button class="form-btn-submit" data-act="ok">Загрузить</button>
-          <button class="form-btn-cancel" data-act="cancel">Отмена</button>
-        </div>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(box);
-
-  const close = () => {
-    URL.revokeObjectURL(url);
-    box.remove();
-  };
-
-  box.addEventListener('click', async (e) => {
-    const act = e.target.closest('[data-act]')?.dataset.act;
-    if (!act) {
-      if (e.target === box) close();
-      return;
-    }
-    if (act === 'cancel') return close();
-    if (act === 'ok') {
-      const fd = new FormData();
-      // Имя команды шлём ДО файла — multer кладёт текстовые поля в req.body
-      fd.append('team_name_ru', displayName || teamKey);
-      fd.append('icon', file);
-      try {
-        const resp = await fetch(`/api/admin/team-icons/${encodeURIComponent(teamKey)}`, {
-          method: 'POST',
-          body: fd,
-        });
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok) throw new Error(data.error || 'Ошибка загрузки');
-        close();
-        await loadIcons();
-      } catch (err) {
-        alert('Ошибка: ' + err.message);
-      }
-    }
-  });
 }
 
 function showLargeIcon(src, teamName) {
   const box = document.createElement('div');
-  box.id = 'teamIconLightbox';
   box.className = 'modal';
   box.style.display = 'flex';
   box.innerHTML = `
@@ -348,9 +245,10 @@ export function openTeamIconsModal() {
         <div class="modal-body">
           <p style="color:#b0b8c8;font-size:0.85em;margin:0 0 10px">
             Иконка привязана к команде и действует во всех турнирах.
-            Если имя в таблице не находит иконку — нажмите <b>Сопоставить</b> и выберите команду.
-            Форматы: <b>PNG</b>, <b>SVG</b>.
+            Если имя не находит иконку — <b>Сопоставить</b> привяжет его к команде.
+            Форматы: <b>PNG</b>, <b>SVG</b>. PNG ужимается до 200×200.
           </p>
+          <div class="standings-tabs" id="teamIconsTabs" style="margin-bottom:10px"></div>
           <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
             <div class="team-icons-searchwrap">
               <input type="text" id="teamIconsSearch" placeholder="Поиск по названию...">
@@ -380,45 +278,67 @@ export function openTeamIconsModal() {
     `;
     document.body.appendChild(modalEl);
 
-    modalEl.addEventListener('click', (e) => {
+    modalEl.addEventListener('click', async (e) => {
       const preview = e.target.closest('.team-icon-preview');
       if (preview && preview.dataset.lightboxSrc) {
         showLargeIcon(preview.dataset.lightboxSrc, preview.dataset.lightboxName || '');
         return;
       }
+
+      const tab = e.target.closest('#teamIconsTabs .standings-tab');
+      if (tab) {
+        modalEl._activeTab = parseInt(tab.dataset.tab, 10);
+        renderTabs();
+        renderRows();
+        updateCount();
+        return;
+      }
+
       const btn = e.target.closest('.team-icon-btn');
       if (!btn) return;
       const action = btn.dataset.action;
-      if (action === 'upload') pickAndUpload(btn.dataset.key, btn.dataset.name);
-      else if (action === 'map') openMapDialog(btn.dataset.name, btn.dataset.target);
-      else if (action === 'unalias') {
+      if (action === 'upload') {
+        const uploaded = await openIconUploadForTeam(btn.dataset.name, btn.dataset.key);
+        if (uploaded) await loadIcons();
+      } else if (action === 'map') {
+        openMapDialog(btn.dataset.name, btn.dataset.target);
+      } else if (action === 'unalias') {
         if (!confirm('Убрать сопоставление?')) return;
-        fetch(`/api/admin/team-icons/alias/${encodeURIComponent(btn.dataset.name)}`, { method: 'DELETE' })
-          .then(() => loadIcons())
-          .catch((e) => alert('Ошибка: ' + e.message));
+        try {
+          await fetch(`/api/admin/team-icons/alias/${encodeURIComponent(btn.dataset.name)}`, { method: 'DELETE' });
+          await loadIcons();
+        } catch (err) {
+          alert('Ошибка: ' + err.message);
+        }
       }
     });
 
     modalEl.addEventListener('input', (e) => {
       if (e.target.id === 'teamIconsSearch') {
         updateClearBtn();
-        renderRows(modalEl._items || []);
+        renderRows();
+        updateCount();
       }
     });
 
     modalEl.addEventListener('change', (e) => {
-      if (e.target.id === 'teamIconsOnlyStubs') renderRows(modalEl._items || []);
+      if (e.target.id === 'teamIconsOnlyStubs') {
+        renderRows();
+        updateCount();
+      }
     });
 
     modalEl.querySelector('#teamIconsClear').addEventListener('click', () => {
       const input = document.getElementById('teamIconsSearch');
       input.value = '';
       updateClearBtn();
-      renderRows(modalEl._items || []);
+      renderRows();
+      updateCount();
       input.focus();
     });
   }
 
+  modalEl._activeTab = -1;
   modalEl.style.display = 'flex';
   updateClearBtn();
   loadIcons();

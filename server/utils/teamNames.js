@@ -119,6 +119,11 @@ export function getCanonicalMap() {
   return Object.fromEntries(data().canonicalEnToRu.entries());
 }
 
+/** Карта «любое русское написание -> английский ключ команды». */
+export function getRuToEnMap() {
+  return Object.fromEntries(data().ruToEn.entries());
+}
+
 /** Сбросить кэш (после правки словарёв на лету). */
 export function resetTeamNamesCache() {
   cache = null;

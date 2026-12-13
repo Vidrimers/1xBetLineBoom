@@ -561,3 +561,16 @@
 }
 .team-map-item:hover { background: rgba(90,159,212,0.16); }
 .team-map-item.selected { background: rgba(76,175,80,0.18); }
+
+/* Кликабельная заглушка иконки (только для админа) */
+img.stub-clickable {
+  cursor: pointer;
+  outline: 1px dashed rgba(232,163,61,0.6);
+  outline-offset: 2px;
+  border-radius: 4px;
+  transition: transform 0.15s, outline-color 0.15s;
+}
+img.stub-clickable:hover {
+  transform: scale(1.12);
+  outline-color: rgba(232,163,61,1);
+}
