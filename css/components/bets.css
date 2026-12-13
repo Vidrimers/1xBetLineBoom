@@ -739,6 +739,9 @@
   text-align: left !important;
   font-weight: 500;
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .standings-pts {
   font-weight: 700;
