@@ -228,3 +228,25 @@ body.theme-leagueEurope .bet-popup-empty,
 body.theme-leagueEurope .bet-popup-more { color: #b0b8c8 !important; }
 body.theme-leagueEurope .bet-popup-score { color: #ffd700 !important; background: rgba(255,215,0,0.12) !important; }
 body.theme-leagueEurope .bet-popup-more { border-top-color: rgba(255,215,0,0.2) !important; }
+
+/* Standings Modal */
+body.theme-leagueEurope .standings-modal { background:#252d3d !important; border-color:#ffd700 !important; box-shadow:0 12px 40px rgba(255,215,0,0.25) !important; }
+body.theme-leagueEurope .standings-modal-header { background:rgba(255,215,0,0.08) !important; border-bottom-color:#ffd700 !important; }
+body.theme-leagueEurope .standings-modal-header span { color:#ffffff !important; }
+body.theme-leagueEurope .standings-modal-close { color:#b0b8c8 !important; }
+body.theme-leagueEurope .standings-loading { color:#b0b8c8 !important; }
+body.theme-leagueEurope .standings-tabs { background:#252d3d !important; border-bottom-color:#ffd700 !important; }
+body.theme-leagueEurope .standings-tab { color:#b0b8c8 !important; border-color:#ffd700 !important; background:transparent !important; }
+body.theme-leagueEurope .standings-tab:hover { color:#ffffff !important; border-color:#ffd700 !important; }
+body.theme-leagueEurope .standings-tab.active { color:#ffffff !important; border-color:#ffd700 !important; background:rgba(255,215,0,0.15) !important; }
+body.theme-leagueEurope .standings-table th { background:rgba(255,215,0,0.08) !important; color:#b0b8c8 !important; border-bottom-color:#ffd700 !important; }
+body.theme-leagueEurope .standings-table td { color:#ffffff !important; border-bottom-color:rgba(255,215,0,0.08) !important; }
+body.theme-leagueEurope .standings-table tbody tr:hover td { background:rgba(255,215,0,0.08) !important; }
+body.theme-leagueEurope .standings-table tbody tr.row-linked td { background:rgba(255,215,0,0.12) !important; }
+body.theme-leagueEurope .standings-pos { color:#b0b8c8 !important; }
+body.theme-leagueEurope .standings-pts { color:#ffd700 !important; }
+body.theme-leagueEurope .standings-tooltip { background:#252d3d !important; border-color:#ffd700 !important; color:#ffffff !important; box-shadow:0 8px 24px rgba(255,215,0,0.25) !important; }
+body.theme-leagueEurope .form-cell.form-w { background:#2e9e4f !important; color:#fff !important; }
+body.theme-leagueEurope .form-cell.form-d { background:#c9a227 !important; color:#1c1b1f !important; }
+body.theme-leagueEurope .form-cell.form-l { background:#d64545 !important; color:#fff !important; }
+body.theme-leagueEurope .form-cell.form-next { background:#b0b8c8 !important; color:#252d3d !important; }

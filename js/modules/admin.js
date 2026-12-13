@@ -470,7 +470,8 @@ export function downloadSelectedBackup() {
     showCustomAlert("Выберите бэкап для скачивания", "Ошибка", '<svg class="icon" aria-hidden="true"><use href="#icon-wrong"></use></svg>');
     return;
   }
-  window.location.href = '/download-backup/' + selectedBackupFilename + '?username=' + encodeURIComponent(currentUser.username);
+  const sessionToken = localStorage.getItem('sessionToken') || '';
+  window.location.href = '/download-backup/' + selectedBackupFilename + '?session_token=' + encodeURIComponent(sessionToken);
 }
 
 // Заблокировать/разблокировать бэкап (только для админа)

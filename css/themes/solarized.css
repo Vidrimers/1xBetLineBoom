@@ -197,3 +197,25 @@ body.theme-solarized .bet-popup-empty,
 body.theme-solarized .bet-popup-more { color: #586e75 !important; }
 body.theme-solarized .bet-popup-score { color: #268bd2 !important; background: rgba(38,139,210,0.15) !important; }
 body.theme-solarized .bet-popup-more { border-top-color: rgba(88,110,117,0.3) !important; }
+
+/* Standings Modal */
+body.theme-solarized .standings-modal { background:#073642 !important; border-color:#586e75 !important; box-shadow:0 12px 40px rgba(0,0,0,0.5) !important; }
+body.theme-solarized .standings-modal-header { background:rgba(255,255,255,0.05) !important; border-bottom-color:#586e75 !important; }
+body.theme-solarized .standings-modal-header span { color:#93a1a1 !important; }
+body.theme-solarized .standings-modal-close { color:#586e75 !important; }
+body.theme-solarized .standings-loading { color:#586e75 !important; }
+body.theme-solarized .standings-tabs { background:#073642 !important; border-bottom-color:#586e75 !important; }
+body.theme-solarized .standings-tab { color:#586e75 !important; border-color:#586e75 !important; background:transparent !important; }
+body.theme-solarized .standings-tab:hover { color:#93a1a1 !important; border-color:#268bd2 !important; }
+body.theme-solarized .standings-tab.active { color:#93a1a1 !important; border-color:#268bd2 !important; background:rgba(38,139,210,0.2) !important; }
+body.theme-solarized .standings-table th { background:rgba(255,255,255,0.05) !important; color:#586e75 !important; border-bottom-color:#586e75 !important; }
+body.theme-solarized .standings-table td { color:#93a1a1 !important; border-bottom-color:rgba(255,255,255,0.05) !important; }
+body.theme-solarized .standings-table tbody tr:hover td { background:rgba(255,255,255,0.05) !important; }
+body.theme-solarized .standings-table tbody tr.row-linked td { background:rgba(38,139,210,0.15) !important; }
+body.theme-solarized .standings-pos { color:#586e75 !important; }
+body.theme-solarized .standings-pts { color:#268bd2 !important; }
+body.theme-solarized .standings-tooltip { background:#073642 !important; border-color:#586e75 !important; color:#93a1a1 !important; box-shadow:0 8px 24px rgba(0,0,0,0.5) !important; }
+body.theme-solarized .form-cell.form-w { background:#2e9e4f !important; color:#fff !important; }
+body.theme-solarized .form-cell.form-d { background:#c9a227 !important; color:#1c1b1f !important; }
+body.theme-solarized .form-cell.form-l { background:#d64545 !important; color:#fff !important; }
+body.theme-solarized .form-cell.form-next { background:#586e75 !important; color:#073642 !important; }

@@ -210,3 +210,25 @@ body.theme-hacker-green .bet-popup-empty,
 body.theme-hacker-green .bet-popup-more { color: #007700 !important; }
 body.theme-hacker-green .bet-popup-score { color: #00ff00 !important; background: rgba(0,255,0,0.12) !important; }
 body.theme-hacker-green .bet-popup-more { border-top-color: rgba(0,255,0,0.2) !important; }
+
+/* Standings Modal */
+body.theme-hacker-green .standings-modal { background:#001100 !important; border-color:#00ff00 !important; box-shadow:0 12px 40px rgba(0,255,0,0.3) !important; }
+body.theme-hacker-green .standings-modal-header { background:rgba(0,255,0,0.08) !important; border-bottom-color:#00ff00 !important; }
+body.theme-hacker-green .standings-modal-header span { color:#00ff00 !important; }
+body.theme-hacker-green .standings-modal-close { color:#007700 !important; }
+body.theme-hacker-green .standings-loading { color:#007700 !important; }
+body.theme-hacker-green .standings-tabs { background:#001100 !important; border-bottom-color:#00ff00 !important; }
+body.theme-hacker-green .standings-tab { color:#007700 !important; border-color:#00ff00 !important; background:transparent !important; }
+body.theme-hacker-green .standings-tab:hover { color:#00ff00 !important; border-color:#00ff00 !important; }
+body.theme-hacker-green .standings-tab.active { color:#00ff00 !important; border-color:#00ff00 !important; background:rgba(0,255,0,0.15) !important; }
+body.theme-hacker-green .standings-table th { background:rgba(0,255,0,0.08) !important; color:#007700 !important; border-bottom-color:#00ff00 !important; }
+body.theme-hacker-green .standings-table td { color:#00ff00 !important; border-bottom-color:rgba(0,255,0,0.08) !important; }
+body.theme-hacker-green .standings-table tbody tr:hover td { background:rgba(0,255,0,0.08) !important; }
+body.theme-hacker-green .standings-table tbody tr.row-linked td { background:rgba(0,255,0,0.12) !important; }
+body.theme-hacker-green .standings-pos { color:#007700 !important; }
+body.theme-hacker-green .standings-pts { color:#00ff00 !important; }
+body.theme-hacker-green .standings-tooltip { background:#001100 !important; border-color:#00ff00 !important; color:#00ff00 !important; box-shadow:0 8px 24px rgba(0,255,0,0.3) !important; }
+body.theme-hacker-green .form-cell.form-w { background:#2e9e4f !important; color:#fff !important; }
+body.theme-hacker-green .form-cell.form-d { background:#c9a227 !important; color:#1c1b1f !important; }
+body.theme-hacker-green .form-cell.form-l { background:#d64545 !important; color:#fff !important; }
+body.theme-hacker-green .form-cell.form-next { background:#007700 !important; color:#001100 !important; }

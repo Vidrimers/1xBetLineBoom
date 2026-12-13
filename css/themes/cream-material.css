@@ -962,3 +962,25 @@ body.theme-cream-material .bet-popup-empty,
 body.theme-cream-material .bet-popup-more { color: #49454f !important; }
 body.theme-cream-material .bet-popup-score { color: #6750a4 !important; background: rgba(103,80,164,0.12) !important; }
 body.theme-cream-material .bet-popup-more { border-top-color: rgba(0,0,0,0.08) !important; }
+
+/* Standings Modal */
+body.theme-cream-material .standings-modal { background:#fffdf9 !important; border-color:#e8e0d4 !important; box-shadow:0 12px 40px rgba(0,0,0,0.12) !important; }
+body.theme-cream-material .standings-modal-header { background:rgba(0,0,0,0.04) !important; border-bottom-color:#e8e0d4 !important; }
+body.theme-cream-material .standings-modal-header span { color:#1c1b1f !important; }
+body.theme-cream-material .standings-modal-close { color:#49454f !important; }
+body.theme-cream-material .standings-loading { color:#49454f !important; }
+body.theme-cream-material .standings-tabs { background:#fffdf9 !important; border-bottom-color:#e8e0d4 !important; }
+body.theme-cream-material .standings-tab { color:#49454f !important; border-color:#e8e0d4 !important; background:transparent !important; }
+body.theme-cream-material .standings-tab:hover { color:#1c1b1f !important; border-color:#6750a4 !important; }
+body.theme-cream-material .standings-tab.active { color:#1c1b1f !important; border-color:#6750a4 !important; background:rgba(103,80,164,0.15) !important; }
+body.theme-cream-material .standings-table th { background:rgba(0,0,0,0.04) !important; color:#49454f !important; border-bottom-color:#e8e0d4 !important; }
+body.theme-cream-material .standings-table td { color:#1c1b1f !important; border-bottom-color:rgba(0,0,0,0.04) !important; }
+body.theme-cream-material .standings-table tbody tr:hover td { background:rgba(0,0,0,0.04) !important; }
+body.theme-cream-material .standings-table tbody tr.row-linked td { background:rgba(103,80,164,0.12) !important; }
+body.theme-cream-material .standings-pos { color:#49454f !important; }
+body.theme-cream-material .standings-pts { color:#6750a4 !important; }
+body.theme-cream-material .standings-tooltip { background:#fffdf9 !important; border-color:#e8e0d4 !important; color:#1c1b1f !important; box-shadow:0 8px 24px rgba(0,0,0,0.12) !important; }
+body.theme-cream-material .form-cell.form-w { background:#2e9e4f !important; color:#fff !important; }
+body.theme-cream-material .form-cell.form-d { background:#c9a227 !important; color:#1c1b1f !important; }
+body.theme-cream-material .form-cell.form-l { background:#d64545 !important; color:#fff !important; }
+body.theme-cream-material .form-cell.form-next { background:#49454f !important; color:#fffdf9 !important; }

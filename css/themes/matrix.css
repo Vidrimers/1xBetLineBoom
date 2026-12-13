@@ -227,3 +227,25 @@ body.theme-matrix .bet-popup-empty,
 body.theme-matrix .bet-popup-more { color: #00771e !important; }
 body.theme-matrix .bet-popup-score { color: #00ff41 !important; background: rgba(0,255,65,0.12) !important; }
 body.theme-matrix .bet-popup-more { border-top-color: rgba(0,255,65,0.2) !important; }
+
+/* Standings Modal */
+body.theme-matrix .standings-modal { background:#000a00 !important; border-color:#00ff41 !important; box-shadow:0 12px 40px rgba(0,255,65,0.3) !important; }
+body.theme-matrix .standings-modal-header { background:rgba(0,255,65,0.08) !important; border-bottom-color:#00ff41 !important; }
+body.theme-matrix .standings-modal-header span { color:#00ff41 !important; }
+body.theme-matrix .standings-modal-close { color:#00771e !important; }
+body.theme-matrix .standings-loading { color:#00771e !important; }
+body.theme-matrix .standings-tabs { background:#000a00 !important; border-bottom-color:#00ff41 !important; }
+body.theme-matrix .standings-tab { color:#00771e !important; border-color:#00ff41 !important; background:transparent !important; }
+body.theme-matrix .standings-tab:hover { color:#00ff41 !important; border-color:#00ff41 !important; }
+body.theme-matrix .standings-tab.active { color:#00ff41 !important; border-color:#00ff41 !important; background:rgba(0,255,65,0.15) !important; }
+body.theme-matrix .standings-table th { background:rgba(0,255,65,0.08) !important; color:#00771e !important; border-bottom-color:#00ff41 !important; }
+body.theme-matrix .standings-table td { color:#00ff41 !important; border-bottom-color:rgba(0,255,65,0.08) !important; }
+body.theme-matrix .standings-table tbody tr:hover td { background:rgba(0,255,65,0.08) !important; }
+body.theme-matrix .standings-table tbody tr.row-linked td { background:rgba(0,255,65,0.12) !important; }
+body.theme-matrix .standings-pos { color:#00771e !important; }
+body.theme-matrix .standings-pts { color:#00ff41 !important; }
+body.theme-matrix .standings-tooltip { background:#000a00 !important; border-color:#00ff41 !important; color:#00ff41 !important; box-shadow:0 8px 24px rgba(0,255,65,0.3) !important; }
+body.theme-matrix .form-cell.form-w { background:#2e9e4f !important; color:#fff !important; }
+body.theme-matrix .form-cell.form-d { background:#c9a227 !important; color:#1c1b1f !important; }
+body.theme-matrix .form-cell.form-l { background:#d64545 !important; color:#fff !important; }
+body.theme-matrix .form-cell.form-next { background:#00771e !important; color:#000a00 !important; }

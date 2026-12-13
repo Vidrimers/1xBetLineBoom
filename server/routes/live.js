@@ -505,6 +505,29 @@ router.get("/api/standings", async (req, res) => {
       at.games.push({ ...gameInfo, result: ra, opponent: home });
     }
 
+    // Следующий (ещё не сыгранный) матч каждой команды — для серого квадратика в форме
+    const nowIso = new Date().toISOString().split('T')[0];
+    for (const g of games) {
+      if ([8, 9, 10, 13, 14, 15, 17, 18].includes(g.status)) continue;
+      const home = g.homeTeam?.name;
+      const away = g.awayTeam?.name;
+      if (!home || !away) continue;
+      const isoDate = g.date ? String(g.date).split('T')[0] : '';
+      if (!isoDate || isoDate < nowIso) continue;
+      const info = {
+        date: fmtDate(g.date),
+        homeTeam: home,
+        awayTeam: away
+      };
+      for (const [name, opponent] of [[home, away], [away, home]]) {
+        const t = table[name];
+        if (!t) continue;
+        if (!t.next || isoDate < t.next.isoDate) {
+          t.next = { ...info, isoDate, opponent };
+        }
+      }
+    }
+
     const standings = Object.values(table)
       .map(t => {
         t.gd = t.gf - t.ga;
@@ -525,7 +548,13 @@ router.get("/api/standings", async (req, res) => {
           gf: t.gf, ga: t.ga, gd: t.gd, points: t.points,
           home: t.home,
           away: t.away,
-          form
+          form,
+          next: t.next ? {
+            date: t.next.date,
+            homeTeam: ru(t.next.homeTeam),
+            awayTeam: ru(t.next.awayTeam),
+            opponent: ru(t.next.opponent)
+          } : null
         };
       })
       .sort((a, b) => b.points - a.points || b.gd - a.gd || b.gf - a.gf || a.team.localeCompare(b.team));

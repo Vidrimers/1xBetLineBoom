@@ -226,3 +226,25 @@ body.theme-leagueChampions .bet-popup-empty,
 body.theme-leagueChampions .bet-popup-more { color: #7ab0e0 !important; }
 body.theme-leagueChampions .bet-popup-score { color: #1b9ce5 !important; background: rgba(27,156,229,0.15) !important; }
 body.theme-leagueChampions .bet-popup-more { border-top-color: rgba(27,156,229,0.3) !important; }
+
+/* Standings Modal */
+body.theme-leagueChampions .standings-modal { background:#1f4068 !important; border-color:#1b9ce5 !important; box-shadow:0 12px 40px rgba(27,156,229,0.3) !important; }
+body.theme-leagueChampions .standings-modal-header { background:rgba(27,156,229,0.1) !important; border-bottom-color:#1b9ce5 !important; }
+body.theme-leagueChampions .standings-modal-header span { color:#e8e8e8 !important; }
+body.theme-leagueChampions .standings-modal-close { color:#7ab0e0 !important; }
+body.theme-leagueChampions .standings-loading { color:#7ab0e0 !important; }
+body.theme-leagueChampions .standings-tabs { background:#1f4068 !important; border-bottom-color:#1b9ce5 !important; }
+body.theme-leagueChampions .standings-tab { color:#7ab0e0 !important; border-color:#1b9ce5 !important; background:transparent !important; }
+body.theme-leagueChampions .standings-tab:hover { color:#e8e8e8 !important; border-color:#1b9ce5 !important; }
+body.theme-leagueChampions .standings-tab.active { color:#e8e8e8 !important; border-color:#1b9ce5 !important; background:rgba(27,156,229,0.2) !important; }
+body.theme-leagueChampions .standings-table th { background:rgba(27,156,229,0.1) !important; color:#7ab0e0 !important; border-bottom-color:#1b9ce5 !important; }
+body.theme-leagueChampions .standings-table td { color:#e8e8e8 !important; border-bottom-color:rgba(27,156,229,0.1) !important; }
+body.theme-leagueChampions .standings-table tbody tr:hover td { background:rgba(27,156,229,0.1) !important; }
+body.theme-leagueChampions .standings-table tbody tr.row-linked td { background:rgba(27,156,229,0.15) !important; }
+body.theme-leagueChampions .standings-pos { color:#7ab0e0 !important; }
+body.theme-leagueChampions .standings-pts { color:#1b9ce5 !important; }
+body.theme-leagueChampions .standings-tooltip { background:#1f4068 !important; border-color:#1b9ce5 !important; color:#e8e8e8 !important; box-shadow:0 8px 24px rgba(27,156,229,0.3) !important; }
+body.theme-leagueChampions .form-cell.form-w { background:#2e9e4f !important; color:#fff !important; }
+body.theme-leagueChampions .form-cell.form-d { background:#c9a227 !important; color:#1c1b1f !important; }
+body.theme-leagueChampions .form-cell.form-l { background:#d64545 !important; color:#fff !important; }
+body.theme-leagueChampions .form-cell.form-next { background:#7ab0e0 !important; color:#1f4068 !important; }

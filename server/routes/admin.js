@@ -3724,24 +3724,34 @@ router.post("/api/backup", async (req, res) => {
 router.get("/download-backup/:filename", async (req, res) => {
   try {
     const filename = req.params.filename;
-    const username = req.query.username; // Получаем username из query параметров
 
-    // Проверяем права
-    const isAdminUser = req.authenticatedUsername === process.env.ADMIN_DB_NAME;
+    // Роут вне /api — сюда не доходит requireAuth, поэтому валидируем сессию сами
+    const sessionToken = req.query.session_token || req.headers['x-session-token'];
+    let authenticatedUsername = null;
+    if (sessionToken) {
+      const session = db.prepare(`SELECT user_id FROM sessions WHERE session_token = ?`).get(sessionToken);
+      if (session) {
+        const user = db.prepare('SELECT username FROM users WHERE id = ?').get(session.user_id);
+        authenticatedUsername = user ? user.username : null;
+      }
+    }
+
+    // Проверяем права (username берём из сессии, НЕ из query — иначе подделка)
+    const isAdminUser = authenticatedUsername && authenticatedUsername === process.env.ADMIN_DB_NAME;
     let isModerator = false;
-    
+
     if (!isAdminUser) {
       // Проверяем права модератора
       const moderator = db.prepare(`
-        SELECT permissions FROM moderators 
+        SELECT permissions FROM moderators
         WHERE user_id = (SELECT id FROM users WHERE username = ?)
-      `).get(username);
-      
+      `).get(authenticatedUsername);
+
       if (moderator) {
         const permissions = JSON.parse(moderator.permissions || "[]");
         isModerator = permissions.includes("download_backup");
       }
-      
+
       if (!isModerator) {
         return res.status(403).json({ error: "Недостаточно прав для скачивания бэкапов" });
       }
@@ -3760,16 +3770,16 @@ router.get("/download-backup/:filename", async (req, res) => {
     }
 
     // Уведомление админу если это модератор
-    if (isModerator && username) {
+    if (isModerator && authenticatedUsername) {
       const fileSize = (fs.statSync(backupPath).size / 1024 / 1024).toFixed(2);
       const details = `💾 Файл: ${filename}
 📦 Размер: ${fileSize} MB`;
-      
-      await notifyModeratorAction(username, "Скачивание бэкапа БД", details);
-      
+
+      await notifyModeratorAction(authenticatedUsername, "Скачивание бэкапа БД", details);
+
       // Запись в логи
       writeBetLog("backup_downloaded", {
-        moderator: username,
+        moderator: authenticatedUsername,
         filename: filename,
         size: `${fileSize} MB`
       });
@@ -3780,7 +3790,7 @@ router.get("/download-backup/:filename", async (req, res) => {
       if (err) {
         console.error("❌ Ошибка при скачивании файла:", err);
       } else {
-        console.log(`✓ Бэкап БД скачан: ${filename} (пользователь: ${username || 'неизвестен'})`);
+        console.log(`✓ Бэкап БД скачан: ${filename} (пользователь: ${authenticatedUsername || 'неизвестен'})`);
       }
     });
   } catch (error) {

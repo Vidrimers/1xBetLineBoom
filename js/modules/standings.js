@@ -190,7 +190,7 @@ function renderTable() {
     const formHtml = (t.form || []).map(f => {
       const tip = `${f.score} (${f.homeTeam} - ${f.awayTeam}) ${f.date}`;
       return `<span class="form-cell ${RESULT_CLASS[f.result] || ''}" data-tooltip="${tip}" data-team="${t.team}" data-opponent="${f.opponent}">${RESULT_LETTER[f.result] || '?'}</span>`;
-    }).join('');
+    }).join('') + (t.next ? `<span class="form-cell form-next" data-tooltip="Следующий: (${t.next.homeTeam} - ${t.next.awayTeam}) ${t.next.date}" data-team="${t.team}" data-opponent="${t.next.opponent}">·</span>` : '');
 
     html += `<tr class="${zc}" data-team="${t.team}">
       <td class="standings-pos">${i + 1}</td>
@@ -242,13 +242,7 @@ export async function openStandingsModal() {
   body.innerHTML = '<div class="standings-loading">Загрузка таблицы...</div>';
   modalEl.classList.add('visible');
 
-  // Если у турнира есть свой URL — iframe
-  if (event.standings_url) {
-    body.innerHTML = `<iframe src="${event.standings_url}" class="standings-iframe" sandbox="allow-same-origin allow-scripts allow-forms"></iframe>`;
-    return;
-  }
-
-  // Иначе строим из SStats
+  // Всегда строим свою таблицу из SStats (ссылка event.standings_url открывается только по СКМ)
   const code = getCompetitionCode();
   if (!code) {
     body.innerHTML = '<div class="standings-loading">Не удалось определить лигу. Укажите ссылку вручную в админке.</div>';
@@ -303,8 +297,11 @@ export function initStandingsTrigger() {
 // ===== Модалка редактирования URL (админка) =====
 
 export function openStandingsUrlModal() {
-  const event = state.events.find(e => e.id === state.currentEventId);
-  if (!event) return;
+  const active = state.events.filter(e => e.status !== 'completed' && e.status !== 'archived');
+  if (active.length === 0) {
+    alert('Нет активных турниров');
+    return;
+  }
 
   let modal = document.getElementById('standingsUrlModal');
   if (!modal) {
@@ -313,50 +310,60 @@ export function openStandingsUrlModal() {
     modal.className = 'modal';
     modal.style.display = 'none';
     modal.onclick = (e) => { if (e.target.id === 'standingsUrlModal') modal.style.display = 'none'; };
-    modal.innerHTML = `
-      <div class="modal-content" style="max-width: 500px">
-        <div class="modal-header">
-          <h2><svg class="icon" aria-hidden="true"><use href="#icon-stats"></use></svg> Ссылка на таблицу</h2>
-          <button class="modal-close" onclick="document.getElementById('standingsUrlModal').style.display='none'">×</button>
-        </div>
-        <div class="modal-body">
-          <p style="color:#b0b8c8;font-size:0.9em;margin:0 0 12px">Укажите URL турнирной таблицы для <strong id="standingsUrlEventName"></strong>. Оставьте пустым для автоматического построения из данных SStats.</p>
-          <input type="url" id="standingsUrlInput" placeholder="https://www.flashscorekz.com/football/..." style="width:100%;padding:10px;border:1px solid rgba(90,159,212,0.3);border-radius:6px;background:rgba(255,255,255,0.05);color:#e0e6f0;font-size:0.9em;">
-          <div class="form-actions" style="margin-top:15px">
-            <button class="form-btn-submit" id="standingsUrlSaveBtn">
-              <svg class="icon" aria-hidden="true"><use href="#icon-correct"></use></svg> Сохранить
-            </button>
-            <button class="form-btn-cancel" onclick="document.getElementById('standingsUrlModal').style.display='none'">
-              <svg class="icon" aria-hidden="true"><use href="#icon-wrong"></use></svg> Отмена
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
     document.body.appendChild(modal);
   }
 
-  document.getElementById('standingsUrlEventName').textContent = event.name;
-  document.getElementById('standingsUrlInput').value = event.standings_url || '';
+  const rows = active.map(e => `
+    <div class="standings-url-row" data-event-id="${e.id}" style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+      <div style="flex:0 0 220px;font-size:0.88em;color:#e0e6f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.name}</div>
+      <input type="url" class="standings-url-input" data-event-id="${e.id}" value="${e.standings_url || ''}"
+        placeholder="https://www.flashscorekz.com/football/..."
+        style="flex:1;padding:8px;border:1px solid rgba(90,159,212,0.3);border-radius:6px;background:rgba(255,255,255,0.05);color:#e0e6f0;font-size:0.85em;">
+    </div>
+  `).join('');
+
+  modal.innerHTML = `
+    <div class="modal-content" style="max-width: 760px">
+      <div class="modal-header">
+        <h2><svg class="icon" aria-hidden="true"><use href="#icon-stats"></use></svg> Ссылки на таблицы</h2>
+        <button class="modal-close" onclick="document.getElementById('standingsUrlModal').style.display='none'">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="color:#b0b8c8;font-size:0.85em;margin:0 0 12px">Ссылка для <b>СКМ</b> (открыть внешнюю таблицу). Пустое поле — откроется flashscorekz. По <b>ЛКМ</b> всегда открывается наша модалка.</p>
+        ${rows}
+        <div class="form-actions" style="margin-top:15px">
+          <button class="form-btn-submit" id="standingsUrlSaveAllBtn">
+            <svg class="icon" aria-hidden="true"><use href="#icon-correct"></use></svg> Сохранить все
+          </button>
+          <button class="form-btn-cancel" onclick="document.getElementById('standingsUrlModal').style.display='none'">
+            <svg class="icon" aria-hidden="true"><use href="#icon-wrong"></use></svg> Отмена
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
   modal.style.display = 'flex';
 
-  const saveBtn = document.getElementById('standingsUrlSaveBtn');
-  saveBtn.onclick = async () => {
-    const url = document.getElementById('standingsUrlInput').value.trim();
-    try {
-      const resp = await fetch(`/api/admin/events/${event.id}/standings-url`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ standings_url: url || null })
-      });
-      if (resp.ok) {
-        event.standings_url = url || null;
-        modal.style.display = 'none';
-      } else {
-        alert('Ошибка сохранения');
-      }
-    } catch {
-      alert('Ошибка сохранения');
+  document.getElementById('standingsUrlSaveAllBtn').onclick = async () => {
+    const inputs = modal.querySelectorAll('.standings-url-input');
+    let ok = 0, fail = 0;
+    for (const input of inputs) {
+      const id = input.dataset.eventId;
+      const url = input.value.trim();
+      try {
+        const resp = await fetch(`/api/admin/events/${id}/standings-url`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ standings_url: url || null })
+        });
+        if (resp.ok) {
+          const ev = state.events.find(x => String(x.id) === String(id));
+          if (ev) ev.standings_url = url || null;
+          ok++;
+        } else fail++;
+      } catch { fail++; }
     }
+    if (fail) alert(`Сохранено: ${ok}, ошибок: ${fail}`);
+    modal.style.display = 'none';
   };
 }

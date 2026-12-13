@@ -252,3 +252,25 @@ body.theme-cyberpunk .bet-popup-empty,
 body.theme-cyberpunk .bet-popup-more { color: #ff00ff !important; }
 body.theme-cyberpunk .bet-popup-score { color: #ff00ff !important; background: rgba(255,0,255,0.15) !important; }
 body.theme-cyberpunk .bet-popup-more { border-top-color: rgba(255,0,255,0.3) !important; }
+
+/* Standings Modal */
+body.theme-cyberpunk .standings-modal { background:#1a0a2e !important; border-color:#ff00ff !important; box-shadow:0 12px 40px rgba(255,0,255,0.3) !important; }
+body.theme-cyberpunk .standings-modal-header { background:rgba(255,0,255,0.1) !important; border-bottom-color:#ff00ff !important; }
+body.theme-cyberpunk .standings-modal-header span { color:#00ffff !important; }
+body.theme-cyberpunk .standings-modal-close { color:#ff00ff !important; }
+body.theme-cyberpunk .standings-loading { color:#ff00ff !important; }
+body.theme-cyberpunk .standings-tabs { background:#1a0a2e !important; border-bottom-color:#ff00ff !important; }
+body.theme-cyberpunk .standings-tab { color:#ff00ff !important; border-color:#ff00ff !important; background:transparent !important; }
+body.theme-cyberpunk .standings-tab:hover { color:#00ffff !important; border-color:#ff00ff !important; }
+body.theme-cyberpunk .standings-tab.active { color:#00ffff !important; border-color:#ff00ff !important; background:rgba(255,0,255,0.2) !important; }
+body.theme-cyberpunk .standings-table th { background:rgba(255,0,255,0.1) !important; color:#ff00ff !important; border-bottom-color:#ff00ff !important; }
+body.theme-cyberpunk .standings-table td { color:#00ffff !important; border-bottom-color:rgba(255,0,255,0.1) !important; }
+body.theme-cyberpunk .standings-table tbody tr:hover td { background:rgba(255,0,255,0.1) !important; }
+body.theme-cyberpunk .standings-table tbody tr.row-linked td { background:rgba(255,0,255,0.15) !important; }
+body.theme-cyberpunk .standings-pos { color:#ff00ff !important; }
+body.theme-cyberpunk .standings-pts { color:#ff00ff !important; }
+body.theme-cyberpunk .standings-tooltip { background:#1a0a2e !important; border-color:#ff00ff !important; color:#00ffff !important; box-shadow:0 8px 24px rgba(255,0,255,0.3) !important; }
+body.theme-cyberpunk .form-cell.form-w { background:#2e9e4f !important; color:#fff !important; }
+body.theme-cyberpunk .form-cell.form-d { background:#c9a227 !important; color:#1c1b1f !important; }
+body.theme-cyberpunk .form-cell.form-l { background:#d64545 !important; color:#fff !important; }
+body.theme-cyberpunk .form-cell.form-next { background:#ff00ff !important; color:#1a0a2e !important; }
