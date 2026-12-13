@@ -177,21 +177,80 @@ function openMapDialog(ruName, currentKey) {
 }
 
 // ===== Загрузка файла с подтверждением =====
+
+const MAX_ICON_DIM = 200;
+
+// Ужимаем PNG вписыванием в MAX_ICON_DIM (без апскейла). SVG не трогаем — вектор.
+async function resizeImageFile(file) {
+  const isSvg = /svg/i.test(file.type || '') || /\.svg$/i.test(file.name || '');
+  if (isSvg) return { file, origW: null, origH: null, w: null, h: null, resized: false };
+
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    return { file, origW: null, origH: null, w: null, h: null, resized: false };
+  }
+
+  const origW = bitmap.width;
+  const origH = bitmap.height;
+
+  // Мелочь не ужимаем
+  if (origW <= MAX_ICON_DIM && origH <= MAX_ICON_DIM) {
+    bitmap.close?.();
+    return { file, origW, origH, w: origW, h: origH, resized: false };
+  }
+
+  const scale = Math.min(MAX_ICON_DIM / origW, MAX_ICON_DIM / origH);
+  const w = Math.max(1, Math.round(origW * scale));
+  const h = Math.max(1, Math.round(origH * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  // Прозрачность сохраняем — canvas по умолчанию прозрачный
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close?.();
+
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) return { file, origW, origH, w: origW, h: origH, resized: false };
+
+  const newName = String(file.name || 'icon').replace(/\.\w+$/, '') + '.png';
+  const resized = new File([blob], newName, { type: 'image/png' });
+  return { file: resized, origW, origH, w, h, resized: true };
+}
+
 function pickAndUpload(teamKey) {
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = '.png,.svg,image/png,image/svg+xml';
-  input.onchange = () => {
+  input.onchange = async () => {
     const file = input.files && input.files[0];
     if (!file) return;
-    confirmUpload(teamKey, file);
+    let result;
+    try {
+      result = await resizeImageFile(file);
+    } catch (err) {
+      console.warn('⚠ Не удалось ужать изображение:', err);
+      result = { file, origW: null, origH: null, w: null, h: null, resized: false };
+    }
+    confirmUpload(teamKey, result);
   };
   input.click();
 }
 
-function confirmUpload(teamKey, file) {
+function confirmUpload(teamKey, img) {
+  const file = img.file;
   const url = URL.createObjectURL(file);
   const sizeKb = (file.size / 1024).toFixed(1);
+  const dimNote = img.origW
+    ? (img.resized
+        ? `будет ${img.w}×${img.h} (было ${img.origW}×${img.origH})`
+        : `${img.origW}×${img.origH}`)
+    : 'SVG';
 
   const box = document.createElement('div');
   box.id = 'teamIconConfirmModal';
@@ -206,7 +265,8 @@ function confirmUpload(teamKey, file) {
       <div class="modal-body" style="text-align:center">
         <img src="${url}" alt="" class="team-icon-confirm-preview">
         <div style="color:#e0e6f0;font-size:0.95em;margin:10px 0 4px">${esc(teamKey)}</div>
-        <div style="color:#8a94a6;font-size:0.8em">${esc(file.name)} · ${sizeKb} КБ</div>
+        <div style="color:#8a94a6;font-size:0.8em">${esc(file.name)} · ${sizeKb} КБ · ${dimNote}</div>
+        ${img.resized ? '<div style="color:#e8a33d;font-size:0.78em;margin-top:4px">Изображение ужато до максимума ' + MAX_ICON_DIM + '×' + MAX_ICON_DIM + '</div>' : ''}
         <div class="form-actions" style="margin-top:16px;justify-content:center">
           <button class="form-btn-submit" data-act="ok">Загрузить</button>
           <button class="form-btn-cancel" data-act="cancel">Отмена</button>
