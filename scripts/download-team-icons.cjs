@@ -7,8 +7,30 @@ const ROOT = path.resolve(__dirname, '..');
 const DB_PATH = path.join(ROOT, '1xBetLineBoom.db');
 const TEAMS_DIR = path.join(ROOT, 'img', 'teams');
 const NAMES_DIR = path.join(ROOT, 'names');
-const API_KEY = 'c53d7b8f07ea4f8b92b8d64356b02982';
 const BASE = 'https://api.football-data.org/v4';
+
+// Ключ берём ТОЛЬКО из окружения / .env — никогда не хардкодим в репозиторий.
+function loadEnvFile() {
+  const envPath = path.join(ROOT, '.env');
+  if (!fs.existsSync(envPath)) return;
+  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (!m) continue;
+    const key = m[1];
+    let val = m[2].trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (!(key in process.env)) process.env[key] = val;
+  }
+}
+loadEnvFile();
+
+const API_KEY = process.env.FOOTBALL_DATA_API_KEY;
+if (!API_KEY) {
+  console.error('❌ Не задан FOOTBALL_DATA_API_KEY. Добавьте его в .env: FOOTBALL_DATA_API_KEY=<ваш ключ>');
+  process.exit(1);
+}
 
 const LEAGUES = [
   ['PL', 'Premier League'],
