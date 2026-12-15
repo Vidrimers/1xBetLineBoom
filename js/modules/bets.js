@@ -1138,10 +1138,19 @@ export function displayMyBets(bets) {
         pending: [],
         finished: [],
         dates: new Set(),
-        rounds: new Set()
+        rounds: new Set(),
+        lastBetAt: 0
       };
     }
-    
+
+    // Время последней ставки турнира — определяет порядок аккордеонов
+    if (betData.bet.created_at) {
+      const betTs = new Date(String(betData.bet.created_at).replace(' ', 'T') + 'Z').getTime();
+      if (!isNaN(betTs) && betTs > betsByTournament[eventName].lastBetAt) {
+        betsByTournament[eventName].lastBetAt = betTs;
+      }
+    }
+
     // Собираем даты и туры
     if (betData.bet.match_date) {
       const date = new Date(betData.bet.match_date);
@@ -1171,7 +1180,21 @@ export function displayMyBets(bets) {
   // Формируем HTML с toggle по турнирам
   let html = "";
 
-  Object.keys(betsByTournament).forEach(eventName => {
+  // Порядок аккордеонов:
+  // 1) турниры с незавершёнными ставками — по времени последней ставки (новые первыми)
+  // 2) турниры только с завершёнными ставками — тоже по последней ставке,
+  //    а не по дате старта турнира (чтобы недавно дозаписанный матч
+  //    старого турнира поднимал его аккордеон вверх)
+  const orderedTournaments = Object.keys(betsByTournament).sort((a, b) => {
+    const ta = betsByTournament[a];
+    const tb = betsByTournament[b];
+    const aHasPending = ta.pending.length > 0;
+    const bHasPending = tb.pending.length > 0;
+    if (aHasPending !== bHasPending) return aHasPending ? -1 : 1;
+    return tb.lastBetAt - ta.lastBetAt;
+  });
+
+  orderedTournaments.forEach(eventName => {
     const tournament = betsByTournament[eventName];
     const totalBets = tournament.pending.length + tournament.finished.length;
     const isOpen = false; // Все тоглы закрыты по умолчанию
@@ -1499,6 +1522,31 @@ export function generateBetHTML(bet, statusClass, statusText, normalizedPredicti
 }
 
 // Функция для переключения видимости ставок турнира
+// Закрыть остальные аккордеоны турниров в списке моих ставок (открытым остаётся один)
+function closeOtherTournamentBets(currentToggleId) {
+  const myBetsList = document.getElementById('myBetsList');
+  if (!myBetsList) return;
+
+  myBetsList.querySelectorAll('[id$="-content"]').forEach((el) => {
+    if (el.id === `${currentToggleId}-content`) return;
+    if (el.style.display === 'none' || !el.style.display) return;
+
+    // Без анимации: мгновенное закрытие, чтобы не мешать открытию текущего
+    el.style.display = 'none';
+    const base = el.id.replace(/-content$/, '');
+    const arrow1 = document.getElementById(`${base}-arrow`);
+    const arrow2 = document.getElementById(`${base}-arrow2`);
+    if (arrow1) arrow1.textContent = '▼';
+    if (arrow2) arrow2.textContent = '▼';
+    // Гасим возможные незавершённые анимации карточек
+    el.querySelectorAll('.bet-item').forEach((item) => {
+      item.style.transition = '';
+      item.style.opacity = '1';
+      item.style.transform = 'translateX(0)';
+    });
+  });
+}
+
 export function toggleTournamentBets(toggleId) {
   const content = document.getElementById(`${toggleId}-content`);
   const arrow1 = document.getElementById(`${toggleId}-arrow`);
@@ -1509,6 +1557,9 @@ export function toggleTournamentBets(toggleId) {
   const delay = betItems.length > 30 ? 1 : 10;
   
   if (content.style.display === 'none' || !content.style.display) {
+    // Закрываем остальные аккордеоны турниров (открытым остаётся только один)
+    closeOtherTournamentBets(toggleId);
+
     // Открываем
     content.style.display = 'flex';
     arrow1.textContent = '▲';
